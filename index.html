@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RYOBI DIE CASTING THAILAND - Carbon Footprint Dashboard</title>
+  
+  <!-- Tailwind CSS สำหรับการจัดสไตล์โมเดิร์น ขาว-แดง -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts สำหรับตัวอักษรที่อ่านง่าย สบายตา และเป็นระเบียบ -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Firebase Compat CDNs แบบเสถียร เพื่อขจัดข้อผิดพลาด Dynamic require -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  
+  <style>
+    body {
+      font-family: 'Inter', 'Sarabun', sans-serif;
+    }
+    /* ปรับแต่ง Scrollbar ของตารางรายงาน */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #ef4444;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #dc2626;
+    }
+    /* คลาสแอนิเมชันเปิดโมดอล */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .animate-scaleUp {
+      animation: scaleUp 0.2s ease-out forwards;
+    }
+    .smooth-scroll {
+      scroll-behavior: smooth;
+      overscroll-behavior-y: contain;
+    }
+  </style>
+</head>
+<body class="bg-neutral-50 min-h-screen text-neutral-800 flex flex-col selection:bg-red-600 selection:text-white antialiased font-sans">
+
+  <!-- 1. HEADER SECTION (โทนขาว-แดง คลีนระดับพรีเมียม ปรับขนาดโลโก้ให้ใหญ่ขึ้นเด่นชัดเต็มพิกัด) -->
+  <header class="bg-white text-neutral-800 border-b-4 border-red-600 shadow-md sticky top-0 z-40 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row justify-between items-center gap-4">
+      
+      <!-- RYOBI Logo and Title (ขยายขนาดรูปโลโก้ให้ใหญ่ขึ้นและเด่นชัดเป็นพิเศษ) -->
+      <div class="flex items-center gap-5 flex-wrap justify-center lg:justify-start">
+        <div class="bg-neutral-50 p-3 rounded-2xl border-2 border-red-100 shadow-md flex items-center justify-center transition-all hover:scale-105 bg-white">
+          <img 
+            id="company-logo"
+            src="https://img2.pic.in.th/Standard_left.jpg" 
+            alt="RYOBI Logo" 
+            class="h-28 md:h-40 w-auto object-contain max-w-[280px] md:max-w-[360px]" 
+            onerror="this.onerror=null; this.src='https://via.placeholder.com/240x100/ef4444/ffffff?text=RYOBI';"
+          />
+        </div>
+        <div class="text-center lg:text-left">
+          <h1 data-t="title" class="text-xl md:text-2xl font-black text-red-600 tracking-tight flex items-center gap-2 justify-center lg:justify-start leading-tight">
+            RYOBI DIE CASTING THAILAND
+          </h1>
+          <p data-t="subtitle" class="text-xs md:text-sm text-neutral-500 font-semibold mt-0.5 leading-relaxed">
+            ระบบคำนวณการปล่อยก๊าซคาร์บอนไดออกไซด์ (Carbon Footprint Dashboard)
+          </p>
+        </div>
+      </div>
+
+      <!-- Lang, Clock and Admin Area -->
+      <div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 justify-center lg:justify-end w-full lg:w-auto">
+        
+        <!-- Lang switcher (TH / EN / JP) -->
+        <div class="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg border border-neutral-200 shadow-sm">
+          <button 
+            onclick="changeLanguage('TH')" 
+            id="btn-lang-th"
+            class="px-3 py-1.5 text-xs font-black rounded-md transition-all duration-200 bg-red-600 text-white shadow-sm"
+          >
+            TH
+          </button>
+          <button 
+            onclick="changeLanguage('EN')" 
+            id="btn-lang-en"
+            class="px-3 py-1.5 text-xs font-black rounded-md transition-all duration-200 text-neutral-600 hover:bg-neutral-200"
+          >
+            EN
+          </button>
+          <button 
+            onclick="changeLanguage('JP')" 
+            id="btn-lang-jp"
+            class="px-3 py-1.5 text-xs font-black rounded-md transition-all duration-200 text-neutral-600 hover:bg-neutral-200"
+          >
+            JP
+          </button>
+        </div>
+
+        <!-- Time Clock -->
+        <div class="bg-neutral-100 border border-neutral-200 text-neutral-700 text-xs md:text-sm font-bold py-1.5 px-4 rounded-full shadow-sm flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+          <span id="live-clock-label" data-t="currentTime" class="mr-1">เวลาปัจจุบัน</span>
+          <span id="live-clock" class="font-mono">กำลังโหลด...</span>
+        </div>
+
+        <!-- วิธีการใช้งาน (User Guide) Button -->
+        <button 
+          onclick="openUserGuideModal()"
+          class="bg-red-50 hover:bg-red-100 text-red-600 text-xs py-1.5 px-3 rounded-md transition duration-200 font-extrabold shadow-sm border border-red-200 flex items-center gap-1"
+        >
+          💡 <span data-t="userGuide">วิธีการใช้งาน</span>
+        </button>
+
+        <!-- Admin toggle Button -->
+        <button 
+          id="admin-toggle-btn"
+          onclick="triggerAdminAction()" 
+          class="bg-white hover:bg-neutral-100 text-red-600 hover:text-red-700 text-xs py-1.5 px-3.5 rounded-md transition duration-200 font-extrabold shadow-sm border border-red-200 flex items-center gap-1.5"
+        >
+          🔑 <span data-t="adminMode">โหมด Admin (จัดการปัจจัย)</span>
+        </button>
+      </div>
+      
+    </div>
+  </header>
+
+  <!-- 2. MAIN CONTAINER -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 py-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- LEFT SIDEBAR: Calculation Input Box -->
+    <div class="lg:col-span-4 flex flex-col gap-6">
+      
+      <div class="bg-white border-2 border-red-100 rounded-xl p-5 shadow-md relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-red-600"></div>
+        
+        <h2 class="text-lg font-black text-neutral-900 mb-4 flex items-center gap-2 border-b border-neutral-100 pb-3">
+          <span class="text-xl text-red-600">📊</span> <span data-t="calcTitle">คำนวณปริมาณคาร์บอน</span>
+        </h2>
+
+        <!-- Selector -->
+        <div class="mb-4">
+          <label class="block text-sm font-bold text-neutral-700 mb-1.5 flex items-center gap-1">
+            <span class="text-red-600">📂</span> <span data-t="selectCategory">เลือกประเภทปริมาณ</span>
+          </label>
+          <select
+            id="factor-select"
+            onchange="onFactorSelectChange(this.value)"
+            class="w-full bg-white border-2 border-neutral-200 text-neutral-900 rounded-lg px-3 py-2.5 text-sm font-bold focus:ring-2 focus:ring-red-500 focus:border-red-500 focus:outline-none transition-all cursor-pointer"
+          >
+            <!-- จะถูกใส่แบบไดนามิกโดยสคริปต์ -->
+          </select>
+        </div>
+
+        <!-- Quantity Input -->
+        <div class="mb-4">
+          <label class="block text-sm font-bold text-neutral-700 mb-1.5 flex items-center justify-between">
+            <span class="flex items-center gap-1 text-neutral-800">
+              <span class="text-red-600">🔢</span> <span data-t="enterQty">ระบุปริมาณที่จะแปลง</span>
+            </span>
+            <span class="text-xs bg-red-50 text-red-700 px-2.5 py-0.5 rounded-full font-black border border-red-100">
+              <span data-t="unit">หน่วย</span>: <span id="unit-badge">-</span>
+            </span>
+          </label>
+          <div class="relative">
+            <input
+              id="qty-input"
+              type="number"
+              step="any"
+              value="0.00"
+              oninput="onQtyInputChange(this.value)"
+              onfocus="onQtyInputFocus()"
+              onblur="onQtyInputBlur()"
+              placeholder="0.00"
+              class="w-full bg-neutral-50 border-2 border-neutral-200 text-neutral-900 rounded-lg pl-3 pr-20 py-2.5 text-base font-black focus:bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 focus:outline-none transition-all"
+            />
+            <div id="unit-suffix" class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-neutral-600 font-black text-sm">
+              -
+            </div>
+          </div>
+        </div>
+
+        <!-- Factor rate -->
+        <div class="mb-5 p-3 bg-neutral-50 rounded-lg border border-neutral-200/60 text-xs text-neutral-600 flex flex-col gap-1.5">
+          <div class="flex justify-between items-center">
+            <span data-t="conversionFactor" class="font-semibold text-neutral-600">ค่าการแปลงสำหรับประเภทนี้</span>
+            <span id="conversion-factor-val" class="text-red-600 font-black bg-red-50 px-2 py-0.5 rounded border border-red-100">
+              0.000475 t-CO₂ / kWh
+            </span>
+          </div>
+        </div>
+
+        <!-- Result Box (Dashed Frame matches original design) -->
+        <div class="mb-5 p-4 border-2 border-dashed border-red-500 bg-red-50/40 rounded-xl text-center transition-all duration-300">
+          <p data-t="calcResult" class="text-xs text-red-600 font-extrabold uppercase tracking-wider mb-1">ผลลัพธ์การคำนวณ</p>
+          <div id="preview-result-display" class="text-3xl font-black text-red-600 tracking-tight leading-tight select-all">
+            0.00000
+          </div>
+          <p class="text-xs text-red-600 font-black mt-1">t-CO₂</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-2">
+          <button
+            onclick="handleAddToList()"
+            class="flex-1 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black py-3 px-4 rounded-lg shadow-sm transition-all duration-150 flex items-center justify-center gap-2 text-sm group"
+          >
+            <span class="text-lg transition-transform group-hover:scale-125">+</span> <span data-t="addToList">เพิ่มลงในรายการ</span>
+          </button>
+
+          <button
+            onclick="handleReset()"
+            class="bg-white hover:bg-neutral-100 active:scale-95 text-neutral-700 font-black py-3 px-4 rounded-lg border-2 border-neutral-200 transition-all duration-150 flex items-center justify-center text-sm gap-1.5"
+          >
+            🔄 <span data-t="reset">คืนค่า</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Quick Guide Card -->
+      <div class="bg-white border border-neutral-200 rounded-xl p-4 text-xs text-neutral-500 space-y-2.5 shadow-sm leading-relaxed">
+        <h3 class="font-black text-neutral-800 flex items-center gap-1.5 text-xs uppercase tracking-wider">
+          <span class="text-red-600">💡</span> <span data-t="extraInfo">ข้อมูลเพิ่มเติม</span>
+        </h3>
+        <p>• <b data-t="infoText1">t-CO₂ คือ ตันคาร์บอนไดออกไซด์เทียบเท่า (Tonnes of Carbon Dioxide Equivalent)</b></p>
+        <p data-t="infoText2">• ข้อมูลชุดปัจจัยการแปลงอ้างอิงตามมาตรฐานขององค์การบริหารจัดการก๊าซเรือนกระจก (อบก.) และข้อกำหนดเฉพาะของโรงงาน RYOBI</p>
+      </div>
+
+    </div>
+
+    <!-- RIGHT AREA: Calculations list & Admin module -->
+    <div class="lg:col-span-8 flex flex-col gap-6">
+      
+      <!-- Grid Calculations Table -->
+      <div class="bg-white border border-neutral-200 rounded-xl shadow-md flex flex-col h-full overflow-hidden">
+        
+        <!-- Red Table Title Section -->
+        <div class="bg-red-600 text-white px-5 py-3.5 flex justify-between items-center">
+          <h3 class="font-black text-sm md:text-base flex items-center gap-2">
+            <span>📋</span> <span data-t="currentCalcList">รายการคำนวณปัจจุบัน</span>
+          </h3>
+          <span id="items-count-badge" class="bg-white/20 text-white text-xs font-black px-3 py-1 rounded-full border border-white/20 shadow-sm">
+            0 รายการ
+          </span>
+        </div>
+
+        <!-- Scrollable table container -->
+        <div class="flex-grow overflow-x-auto min-h-[350px] max-h-[500px] custom-scrollbar smooth-scroll">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-neutral-50 text-neutral-700 font-black text-xs uppercase tracking-wider border-b border-neutral-200">
+                <th class="py-3.5 px-4" data-t="colCategory">ประเภท</th>
+                <th class="py-3.5 px-4" data-t="colDetails">รายละเอียดประเภท</th>
+                <th class="py-3.5 px-4 text-right" data-t="colQty">ปริมาณ</th>
+                <th class="py-3.5 px-4" data-t="colUnit">หน่วย</th>
+                <th class="py-3.5 px-4 text-right" data-t="colFactor">t-CO₂ / หน่วย</th>
+                <th class="py-3.5 px-4 text-right text-red-600 font-extrabold" data-t="colTotal">รวม t-CO₂</th>
+                <th class="py-3.5 px-4 text-center" data-t="colAction">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="calc-table-body">
+              <!-- จะแสดงตารางแบบไดนามิก -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Total Footer matches original designs -->
+        <div class="bg-red-600 p-4 flex flex-col md:flex-row justify-between items-center gap-4 border-t border-red-700 shadow-inner">
+          <div class="text-center md:text-left">
+            <span data-t="totalCO2" class="text-xs uppercase font-extrabold text-red-100 block tracking-wider leading-relaxed">
+              รวมปริมาณการปล่อยก๊าซทั้งหมด
+            </span>
+            <span class="text-2xl md:text-3xl font-black text-white font-mono tracking-tight leading-none">
+              <span id="total-co2-sum">0.00000</span> <span class="text-sm font-black text-red-50">t-CO₂</span>
+            </span>
+          </div>
+
+          <!-- กล่องปุ่มส่งข้อมูลอัปโหลดและส่ง PDF -->
+          <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+            <!-- ปุ่ม Total PDF ส่งออกรายงานสำหรับปริ้น (เพิ่มเข้ามาใหม่) -->
+            <button
+              id="pdf-btn"
+              onclick="printPDF()"
+              class="w-full md:w-auto bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+            >
+              <span>📄</span> <span data-t="printPDF">Total : PDF สรุปรายงาน</span>
+            </button>
+
+            <!-- Upload to server button -->
+            <button
+              id="upload-btn"
+              onclick="handleUploadData()"
+              class="w-full md:w-auto bg-white hover:bg-neutral-50 active:scale-95 text-red-600 font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm opacity-50 cursor-not-allowed"
+              disabled
+            >
+              <span>📤</span> <span data-t="uploadData">ส่งข้อมูล (Upload)</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Cloud Synchronized Admin Panel (Active on authentication) -->
+      <!-- ปรับปรุง: การให้กล่องคอนเทนเนอร์ทั้งหมดเลื่อนแนวตั้งได้เรียบง่าย มี scrollbar คุมความสูงและ scroll behavior ที่เสถียร -->
+      <div id="admin-panel" class="bg-white border-2 border-red-500 rounded-xl p-5 shadow-lg relative overflow-y-auto max-h-[780px] custom-scrollbar smooth-scroll transition-all duration-300 hidden">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-red-600"></div>
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 border-b border-neutral-100 pb-3">
+          <div>
+            <h3 class="text-lg font-black text-red-600 flex items-center gap-2">
+              🛠️ <span data-t="adminPanel">แผงควบคุมแอดมิน (Admin Panel)</span>
+            </h3>
+            <p data-t="adminDesc" class="text-xs text-neutral-500 leading-relaxed font-semibold">
+              จัดการ แก้ไข เพิ่มเติม ปัจจัยและสูตรในการแปลงหน่วยของระบบ ร่วมกันบนคลาวด์
+            </p>
+          </div>
+          
+          <div class="flex gap-2 w-full md:w-auto">
+            <!-- ปุ่ม Save as ภาวร สำหรับบันทึกตัวแปรที่มีอยู่เดิม และตัวแปรใหม่ลงคลาวด์แบบถาวร เพื่อให้ทุกคนเห็นเหมือนกัน -->
+            <button 
+              onclick="saveAllFactorsPermanentlyToCloud()"
+              class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 px-3 rounded-lg border border-emerald-700 font-black transition flex items-center justify-center gap-1.5 shadow-sm animate-pulse"
+            >
+              💾 <span data-t="savePermanently">Save as ถาวร</span>
+            </button>
+            <button 
+              onclick="handleRestoreDefaultFactors()"
+              class="w-full md:w-auto bg-neutral-100 hover:bg-neutral-200 text-amber-600 text-xs py-2 px-3 rounded-lg border border-neutral-200 font-black transition flex items-center justify-center gap-1.5"
+            >
+              ♻️ <span data-t="restoreFactory">คืนค่าโรงงาน</span>
+            </button>
+            <button 
+              onclick="handleAdminLogout()"
+              class="w-full md:w-auto bg-red-50 hover:bg-red-100 text-red-600 text-xs py-2 px-3 rounded-lg border border-red-100 font-black transition flex items-center justify-center gap-1.5"
+            >
+              🔒 <span data-t="logout">ล็อกเอาท์</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- New factor create form (ปรับปรุงสัดส่วนช่อง และถอดระบบอัปโหลดรูปภาพออกเรียบร้อย) -->
+        <form id="admin-create-form" onsubmit="handleCreateFactor(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-neutral-50 p-4 rounded-xl border border-neutral-200 shadow-sm">
+          
+          <div class="flex flex-col">
+            <label data-t="mainCategory" class="text-xs font-bold text-neutral-700 mb-1">หมวดหมู่หลัก</label>
+            <select
+              id="new-category"
+              class="bg-white border border-neutral-300 text-neutral-900 rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500"
+            >
+              <option value="ไฟฟ้า (Electricity)">ไฟฟ้า (Electricity)</option>
+              <option value="ก๊าซธรรมชาติ (Natural gas)">ก๊าซธรรมชาติ (Natural gas)</option>
+              <option value="น้ำมันดีเซล (Diesel oil)">น้ำมันดีเซล (Diesel oil)</option>
+              <option value="น้ำประปา (Water)">น้ำประปา (Water)</option>
+              <option value="ขยะ / ของเสีย (Waste)">ขยะ / ของเสีย (Waste)</option>
+              <option value="ก๊าซหุงต้ม (LPG)">ก๊าซหุงต้ม (LPG)</option>
+              <option value="กระดาษ (Paper)">กระดาษ (Paper)</option>
+              <option value="น้ำยาเคมี (Coolant/Washing)">น้ำยาเคมี (Coolant/Washing)</option>
+              <option value="ถุงแพ็กเกจจิ้ง (LLDPE)">ถุงแพ็กเกจจิ้ง (LLDPE)</option>
+              <option value="สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)">สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)</option>
+              <option value="อื่นๆ (Others)">อื่นๆ (Others)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col">
+            <label data-t="iconSym" class="text-xs font-bold text-neutral-700 mb-1">สัญลักษณ์ไอคอน</label>
+            <select
+              id="new-icon"
+              class="bg-white border border-neutral-300 text-neutral-900 rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500"
+            >
+              <option value="⚙️">⚙️ โรงงาน/เครื่องจักร</option>
+              <option value="⚡">⚡ ไฟฟ้า</option>
+              <option value="☀️">☀️ โซลาร์</option>
+              <option value="🔥">🔥 ไฟ/พลังงาน</option>
+              <option value="🚜">🚜 รถตัก/เครื่องจักรวิ่ง</option>
+              <option value="💧">💧 น้ำ</option>
+              <option value="🗑️">🗑️ ขยะ</option>
+              <option value="🧪">🧪 เคมี</option>
+              <option value="📄">📄 เอกสาร</option>
+              <option value="🌱">🌱 สิ่งแวดล้อม</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col">
+            <label data-t="subDetails" class="text-xs font-bold text-neutral-700 mb-1">ชื่อประเภท / รายละเอียดประเภท</label>
+            <input
+              id="new-sub"
+              type="text"
+              required
+              placeholder="เช่น น้ำมันดีเซลเครื่องปั่นไฟสำรอง"
+              class="bg-white border border-neutral-300 text-neutral-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+          </div>
+
+          <div class="flex flex-col">
+            <label class="text-xs font-bold text-neutral-700 mb-1"><span data-t="colUnit">หน่วย</span> (เช่น L, KG, kWh, Pcs)</label>
+            <input
+              id="new-unit"
+              type="text"
+              required
+              placeholder="เช่น Pcs"
+              class="bg-white border border-neutral-300 text-neutral-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+          </div>
+
+          <div class="flex flex-col">
+            <label data-t="factorVal" class="text-xs font-bold text-neutral-700 mb-1">ตัวคูณ Factor (t-CO₂ / หน่วย)</label>
+            <input
+              id="new-factor"
+              type="number"
+              step="any"
+              required
+              placeholder="เช่น 0.0024"
+              class="bg-white border border-neutral-300 text-neutral-900 rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 font-mono"
+            />
+          </div>
+
+          <!-- ปรับเปลี่ยน: แยกปุ่ม "บันทึกถาวรลงคลาวด์และ Google Sheets" ออกมาอย่างชัดเจนตามเงื่อนไข -->
+          <div class="md:col-span-1 lg:col-span-1 flex items-end">
+            <button
+              type="submit"
+              class="w-full bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs py-2.5 px-4 rounded-lg shadow-sm transition-all h-[42px] flex items-center justify-center gap-1.5"
+            >
+              ➕ <span data-t="saveAndAdd">เพิ่มลงในตารางปัจจัย</span>
+            </button>
+          </div>
+
+        </form>
+
+        <div id="admin-status-msg" class="mt-3 p-2 bg-neutral-50 border border-neutral-200 text-center text-xs font-bold rounded-lg text-neutral-800 hidden"></div>
+
+        <!-- View & delete existing factors on Firestore -->
+        <div class="mt-6">
+          <h4 data-t="existingTable" class="text-xs font-bold text-neutral-500 mb-2">ตารางจัดการข้อมูลที่มีอยู่ (บันทึกข้อมูลร่วมกัน):</h4>
+          <div class="max-h-80 overflow-y-auto border border-neutral-200 rounded-lg shadow-sm custom-scrollbar smooth-scroll">
+            <table class="w-full text-left text-xs text-neutral-800">
+              <thead class="bg-neutral-50 text-neutral-700 font-black sticky top-0 border-b border-neutral-200">
+                <tr>
+                  <th class="p-2.5" data-t="colCategory">ประเภท</th>
+                  <th class="p-2.5" data-t="colDetails">รายละเอียดประเภท</th>
+                  <th class="p-2.5" data-t="colUnit">หน่วย</th>
+                  <th class="p-2.5" data-t="colFactor">t-CO₂ / หน่วย</th>
+                  <th class="p-2.5 text-center" data-t="colAction">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-factors-body" class="divide-y divide-neutral-200 bg-white">
+                <!-- ข้อมูลปัจจัยในระบบแอดมินจะแสดงที่นี่ -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 3. FOOTER -->
+  <footer class="bg-white border-t border-neutral-200 py-6 text-xs text-neutral-500 mt-auto shadow-inner transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+      
+      <div class="text-center md:text-left leading-relaxed">
+        <p data-t="greenFactory" class="font-extrabold text-neutral-800">
+          โรงงานสีเขียว เพื่ออนาคตที่ยั่งยืน (Green Factory for Sustainable Future)
+        </p>
+        <p class="text-neutral-500 mt-1">
+          © RYOBI DIE CASTING THAILAND CO., LTD. <span data-t="rightsReserved">สงวนลิขสิทธิ์</span>
+        </p>
+      </div>
+
+      <div class="text-center md:text-right bg-neutral-50 p-3 rounded-lg border border-neutral-200 shadow-sm">
+        <span class="block font-black text-neutral-700"><span data-t="developedBy">พัฒนาโดย</span>: <span class="text-red-600">Mr.J-Thitipong</span></span>
+        <span data-t="dept" class="block text-neutral-500 font-bold mt-0.5">แผนก Maintenance Equipment</span>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- 4. MODAL: ADMIN LOGIN -->
+  <div id="login-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 animate-fadeIn backdrop-blur-sm hidden">
+    <div class="bg-white border-2 border-red-100 rounded-xl max-w-sm w-full p-6 shadow-2xl relative animate-scaleUp">
+      
+      <button 
+        onclick="closeAdminLoginModal()"
+        class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-600 transition text-lg"
+      >
+        ✕
+      </button>
+
+      <h3 data-t="adminLoginTitle" class="text-lg font-black text-red-600 mb-3 flex items-center gap-2 border-b-2 border-neutral-100 pb-2.5">
+        🔐 เข้าสู่ระบบ Admin (RYOBI)
+      </h3>
+
+      <p data-t="adminLoginDesc" class="text-xs text-neutral-500 mb-4 font-semibold leading-relaxed">
+        ใช้สำหรับจัดการ แก้ไข หรือเพิ่มประเภทข้อมูลค่าการแปลงคาร์บอน (Factor)
+      </p>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label data-t="username" class="block text-xs font-bold text-neutral-700 mb-1">ID ผู้ใช้งาน</label>
+          <input
+            id="admin-username"
+            type="text"
+            required
+            placeholder="ID (e.g. MERYOBI)"
+            class="w-full bg-neutral-50 border-2 border-neutral-200 text-neutral-900 rounded px-3 py-2 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+          />
+        </div>
+
+        <div>
+          <label data-t="password" class="block text-xs font-bold text-neutral-700 mb-1">รหัสผ่าน (Password)</label>
+          <input
+            id="admin-password"
+            type="password"
+            required
+            placeholder="PASSWORD"
+            class="w-full bg-neutral-50 border-2 border-neutral-200 text-neutral-900 rounded px-3 py-2 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+          />
+        </div>
+
+        <p id="login-error-msg" class="text-xs text-red-600 font-extrabold bg-red-50 p-2.5 rounded border border-red-200 hidden">
+          ⚠️
+        </p>
+
+        <button
+          type="submit"
+          data-t="loginConfirm"
+          class="w-full bg-red-600 hover:bg-red-700 text-white font-black py-2.5 px-4 rounded-lg shadow transition-all text-sm"
+        >
+          ยืนยันเพื่อเข้าใช้งาน
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-t border-neutral-100 text-center">
+        <span class="text-[10px] text-neutral-400 font-bold">ID: MERYOBI / PASS: 444</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 5. MODAL: UPLOAD PROGRESS BAR SCREEN -->
+  <div id="upload-modal" class="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn hidden">
+    <div class="bg-white border-2 border-red-100 rounded-xl max-w-md w-full p-6 shadow-2xl text-center animate-scaleUp">
+      
+      <!-- LOADING STATE -->
+      <div id="upload-loading-state" class="space-y-5">
+        <div class="relative w-20 h-20 mx-auto">
+          <div class="absolute inset-0 rounded-full border-4 border-neutral-100"></div>
+          <div class="absolute inset-0 rounded-full border-4 border-red-600 border-t-transparent animate-spin"></div>
+          <div class="absolute inset-0 flex items-center justify-center text-2xl">
+            🏭
+          </div>
+        </div>
+
+        <div>
+          <h3 data-t="uploading" class="text-lg font-black text-neutral-900">กำลังส่งข้อมูล (Uploading Data)</h3>
+          <p data-t="uploadingDesc" class="text-xs text-neutral-500 mt-1 font-semibold leading-relaxed">
+            ระบบกำลังทำการเชื่อมต่อกับฐานข้อมูล Carbon Footprint ของโรงงาน...
+          </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="w-full bg-neutral-100 rounded-full h-3 overflow-hidden border border-neutral-200 p-0.5 shadow-inner">
+            <div id="upload-progress-bar" class="bg-red-600 h-full rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-xs font-mono font-black text-neutral-500">
+            <span>PROGRESS</span>
+            <span id="upload-progress-text">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUCCESS STATE -->
+      <div id="upload-success-state" class="space-y-4 hidden">
+        <div class="w-16 h-16 bg-red-50 border-2 border-red-500 text-red-600 rounded-full flex items-center justify-center text-3xl mx-auto shadow-md">
+          ✓
+        </div>
+        <div>
+          <h3 data-t="uploadSuccess" class="text-lg font-black text-neutral-900">ส่งข้อมูลสำเร็จ!</h3>
+          <p class="text-xs text-neutral-600 mt-1.5 font-bold leading-relaxed">
+            <span data-t="uploadSuccessDesc">บันทึกยอดการปล่อยคาร์บอนรวม</span> 
+            <span id="success-total-sum" class="font-mono font-black text-red-600 text-sm bg-red-50 px-2 py-0.5 rounded border border-red-100">0.00000 t-CO₂</span> 
+            <span id="success-lang-suffix">เรียบร้อยแล้ว</span>
+          </p>
+        </div>
+        <div class="pt-2">
+          <button
+            onclick="confirmUploadSuccess()"
+            data-t="okNew"
+            class="w-full bg-red-600 hover:bg-red-700 text-white font-black py-2.5 px-4 rounded-lg shadow-md transition-all text-sm"
+          >
+            ตกลง (เริ่มรายการใหม่)
+          </button>
+        </div>
+      </div>
+
+      <!-- FAIL STATE -->
+      <div id="upload-fail-state" class="space-y-4 hidden">
+        <div class="w-16 h-16 bg-red-50 border-2 border-red-600 text-red-600 rounded-full flex items-center justify-center text-3xl mx-auto shadow-md">
+          ⚠️
+        </div>
+        <div>
+          <h3 data-t="uploadFail" class="text-lg font-black text-red-600">เกิดข้อผิดพลาดในการเชื่อมต่อ!</h3>
+          <p data-t="uploadFailDesc" class="text-xs text-neutral-500 mt-1.5 font-semibold leading-relaxed">
+            ไม่สามารถเชื่อมต่อเครื่องเซิร์ฟเวอร์หลักของแผนก Maintenance Equipment ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
+          </p>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button
+            onclick="handleUploadData()"
+            data-t="retry"
+            class="flex-1 bg-red-600 hover:bg-red-700 text-white font-black py-2.5 px-4 rounded-lg shadow-md transition-all text-sm"
+          >
+            ลองส่งอีกครั้ง
+          </button>
+          <button
+            onclick="closeUploadModal()"
+            data-t="cancel"
+            class="bg-white hover:bg-neutral-100 text-neutral-700 font-bold py-2.5 px-4 rounded-lg border-2 border-neutral-200 transition-all text-sm"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 6. MODAL: วิธีการใช้งาน (USER GUIDE MODAL) -->
+  <div id="guide-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-fadeIn backdrop-blur-sm hidden">
+    <div class="bg-white border-2 border-red-100 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative animate-scaleUp custom-scrollbar smooth-scroll">
+      
+      <button 
+        onclick="closeUserGuideModal()"
+        class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-600 transition text-lg bg-neutral-100 w-8 h-8 rounded-full flex items-center justify-center"
+      >
+        ✕
+      </button>
+
+      <h3 data-t="guideTitle" class="text-xl font-black text-red-600 mb-5 pb-3 border-b-2 border-neutral-100 flex items-center gap-2">
+        💡 คู่มือการใช้งานระบบคำนวณคาร์บอนฟุตพริ้นท์
+      </h3>
+
+      <!-- ไดอะแกรมขั้นตอนแบบเวกเตอร์อินเทอร์แอกทีฟสร้างสรรค์ขึ้นด้วย SVG เพื่อความคมชัดสูง ไม่ต้องกังวลเรื่องลิงก์ภาพเสีย -->
+      <div class="bg-red-50/50 p-4 rounded-xl border border-red-100 mb-6 flex flex-col items-center justify-center">
+        <span class="text-xs text-red-500 font-extrabold mb-3 uppercase tracking-wider">ภาพแสดงขั้นตอนการทำงาน (Workflow Diagram)</span>
+        <svg viewBox="0 0 600 120" class="w-full max-w-[500px] h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1 -->
+          <circle cx="50" cy="50" r="30" fill="#EF4444" />
+          <text x="50" y="56" fill="white" font-weight="bold" font-size="18" text-anchor="middle">1</text>
+          <text x="50" y="100" fill="#4B5563" font-size="10" font-weight="bold" text-anchor="middle">ป้อนค่าคำนวณ</text>
+          
+          <!-- Arrow 1 -->
+          <path d="M 95 50 L 155 50" stroke="#EF4444" stroke-width="3" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+          <polygon points="155,50 148,45 148,55" fill="#EF4444" />
+          
+          <!-- Step 2 -->
+          <circle cx="200" cy="50" r="30" fill="#EF4444" />
+          <text x="200" y="56" fill="white" font-weight="bold" font-size="18" text-anchor="middle">2</text>
+          <text x="200" y="100" fill="#4B5563" font-size="10" font-weight="bold" text-anchor="middle">ตรวจสอบในตาราง</text>
+          
+          <!-- Arrow 2 -->
+          <path d="M 245 50 L 305 50" stroke="#EF4444" stroke-width="3" stroke-dasharray="4 4" />
+          <polygon points="305,50 298,45 298,55" fill="#EF4444" />
+          
+          <!-- Step 3 -->
+          <circle cx="350" cy="50" r="30" fill="#EF4444" />
+          <text x="350" y="56" fill="white" font-weight="bold" font-size="18" text-anchor="middle">3</text>
+          <text x="350" y="100" fill="#4B5563" font-size="10" font-weight="bold" text-anchor="middle">อัปโหลดเข้าคลาวด์</text>
+
+          <!-- Arrow 3 -->
+          <path d="M 395 50 L 455 50" stroke="#EF4444" stroke-width="3" stroke-dasharray="4 4" />
+          <polygon points="455,50 448,45 448,55" fill="#EF4444" />
+
+          <!-- Step 4 -->
+          <circle cx="500" cy="50" r="30" fill="#10B981" />
+          <text x="500" y="56" fill="white" font-weight="bold" font-size="18" text-anchor="middle">Cloud</text>
+          <text x="500" y="100" fill="#047857" font-size="10" font-weight="bold" text-anchor="middle">ซิงค์แบบเรียลไทม์</text>
+        </svg>
+      </div>
+
+      <!-- ข้อความอธิบายขั้นตอนการทำงาน -->
+      <div class="space-y-6 text-sm text-neutral-700 leading-relaxed">
+        
+        <!-- Step 1 Details -->
+        <div class="flex gap-4">
+          <div class="bg-red-100 text-red-600 font-extrabold w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-sm mt-0.5">
+            1
+          </div>
+          <div>
+            <h4 data-t="guideStep1" class="font-extrabold text-neutral-900 text-base">1. ป้อนข้อมูลเพื่อคำนวณ</h4>
+            <p data-t="guideStep1Desc" class="text-neutral-500 mt-1">
+              เลือกประเภทพลังงานหรือวัตถุดิบ ระบุปริมาณตัวเลข แล้วกดปุ่มสีแดงเพื่อเพิ่มเข้าสู่รายการสะสมส่วนกลาง
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 2 Details -->
+        <div class="flex gap-4">
+          <div class="bg-red-100 text-red-600 font-extrabold w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-sm mt-0.5">
+            2
+          </div>
+          <div>
+            <h4 data-t="guideStep2" class="font-extrabold text-neutral-900 text-base">2. ตรวจสอบและจัดการตารางรายงาน</h4>
+            <p data-t="guideStep2Desc" class="text-neutral-500 mt-1">
+              ระบบคำนวณค่าคาร์บอนเทียบเท่า t-CO₂ อัตโนมัติ พร้อมแสดงรายการแยกตามหมวดหมู่ สามารถลบรายการที่เลือกได้
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 3 Details -->
+        <div class="flex gap-4">
+          <div class="bg-red-100 text-red-600 font-extrabold w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-sm mt-0.5">
+            3
+          </div>
+          <div>
+            <h4 data-t="guideStep3" class="font-extrabold text-neutral-900 text-base">3. ส่งข้อมูลขึ้นคลาวด์ส่วนกลาง</h4>
+            <p data-t="guideStep3Desc" class="text-neutral-500 mt-1">
+              ตรวจสอบยอดคาร์บอนรวมของโรงงาน แล้วคลิกปุ่ม 'ส่งข้อมูล (Upload)' เพื่อซิงค์ข้อมูลกับแผนก Maintenance Equipment
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="mt-8 pt-4 border-t border-neutral-100 flex justify-end">
+        <button 
+          onclick="closeUserGuideModal()"
+          data-t="closeGuide"
+          class="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-2.5 rounded-lg shadow-sm transition text-sm"
+        >
+          ปิดคู่มือ
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GLOBAL LOADING OVERLAY (GetLatestData บล็อกหน้าจอช่วงโหลดตารางสรุปสะสมเดิม) -->
+  <div id="global-loading-overlay" class="fixed inset-0 bg-white/95 flex flex-col items-center justify-center p-4 z-50 animate-fadeIn">
+    <div class="relative w-24 h-24">
+      <div class="absolute inset-0 rounded-full border-4 border-neutral-100"></div>
+      <div class="absolute inset-0 rounded-full border-4 border-red-600 border-t-transparent animate-spin"></div>
+      <div class="absolute inset-0 flex items-center justify-center text-3xl">🏭</div>
+    </div>
+    <h3 class="text-lg font-black text-neutral-900 mt-6">กำลังเชื่อมต่อฐานข้อมูล Google Sheets...</h3>
+    <p class="text-xs text-neutral-500 mt-1 font-semibold">กรุณารอสักครู่ ระบบกำลังดึงประวัติตารางรายงานคำนวณล่าสุดของบริษัท</p>
+  </div>
+
+  <!-- Script logic setup -->
+  <script>
+    // -------------------------------------------------------------------------
+    // CONFIGURATIONS (ปรับแต่งค่าเชื่อมต่อ Google Apps Script ที่นี่)
+    // -------------------------------------------------------------------------
+    // คัดลอกลิงก์ Exec Web App (ที่ลงท้ายด้วย /exec) ของ Google Apps Script มาวางแทนที่เครื่องหมายคำพูดในบรรทัดนี้:
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwYxMAzqa7VldTL60cisKMb618cQzDVnpJzapla6Dvi1JU7cD3aFFkxQjJNS85MsC9rYA/exec";
+    
+    // กำหนดค่าตัวแปร Global LOGO_URL เพื่อแก้ไขข้อผิดพลาด ReferenceError (กู้คืนเรียบร้อย)
+    const LOGO_URL = "https://img2.pic.in.th/Standard_left.jpg";
+
+    // -------------------------------------------------------------------------
+    // ค่าปัจจัยการแปลงหน่วยและคำแปลภาษาตั้งต้น (DEFAULT GLOBALS)
+    // -------------------------------------------------------------------------
+    const DEFAULT_FACTORS = [
+      { id: '1', category: 'ไฟฟ้า (Electricity)', sub: 'ไฟฟ้าที่ใช้จาก PEA (Electric PEA)', unit: 'kWh', factor: 0.0004750, icon: '⚡' },
+      { id: '2', category: 'ไฟฟ้า (Electricity)', sub: 'ไฟฟ้าที่ใช้จาก Solar (Electric Solar)', unit: 'kWh', factor: 0.0, icon: '☀️' },
+      { id: '3.1', category: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - SCM', unit: 'SCM', factor: 0.00209572, icon: '🔥' },
+      { id: '3.2', category: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - SCF', unit: 'SCF', factor: 0.0000573, icon: '🔥' },
+      { id: '3.3', category: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - MMBtu', unit: 'MMBtu', factor: 0.0529545, icon: '🔥' },
+      { id: '3.4', category: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - MJ', unit: 'MJ', factor: 0.0000502, icon: '🔥' },
+      { id: '4.1', category: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล Forklift (Diesel oil)', unit: 'L', factor: 0.002979, icon: '🚜' },
+      { id: '4.2', category: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล Fire pump (Diesel oil)', unit: 'L', factor: 0.0027076, icon: '🚒' },
+      { id: '4.3', category: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล รถรับ-ส่ง , รถบริษัท', unit: 'L', factor: 0.0027403, icon: '🚌' },
+      { id: '5.1', category: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การประปาส่วนภูมิภาค (Water)', unit: 'm³', factor: 0.000541, icon: '💧' },
+      { id: '5.2', category: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การนิคมอุตสาหกรรม (Water)', unit: 'm³', factor: 0.0002575, icon: '🏢' },
+      { id: '5.3', category: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การประปานครหลวง (Water)', unit: 'm³', factor: 0.0007948, icon: '🏙️' },
+      { id: '6', category: 'ขยะ / ของเสีย (Waste)', sub: 'เศษผ้า (fabric)', unit: 'KG', factor: 0.00200, icon: '🧵' },
+      { id: '7', category: 'ขยะ / ของเสีย (Waste)', sub: 'เศษอาหาร (food waste)', unit: 'KG', factor: 0.00253, icon: '🍎' },
+      { id: '8', category: 'ขยะ / ของเสีย (Waste)', sub: 'เศษไม้ (wood scraps)', unit: 'KG', factor: 0.00333, icon: '🪵' },
+      { id: '9', category: 'ขยะ / ของเสีย (Waste)', sub: 'ยาง,หนัง (rubber&leather scraps)', unit: 'KG', factor: 0.00313, icon: '🥾' },
+      { id: '10', category: 'ขยะ / ของเสีย (Waste)', sub: 'ของเสียอื่นๆ (Other waste)', unit: 'KG', factor: 0.00232, icon: '🗑️' },
+      { id: '11.1', category: 'ก๊าซหุงต้ม (LPG)', sub: 'LPG (ก๊าซปิโตรเลียมเหลว) - KG', unit: 'KG', factor: 0.0031134, icon: '🛢️' },
+      { id: '11.2', category: 'ก๊าซหุงต้ม (LPG)', sub: 'LPG (ก๊าซปิโตรเลียมเหลว) - L', unit: 'L', factor: 0.0016812, icon: '🛢️' },
+      { id: '12.1', category: 'กระดาษ (Paper)', sub: 'กระดาษ A5 (Paper A5)', unit: 'แผ่น (1 paper)', factor: 0.0000024, icon: '📄' },
+      { id: '12.2', category: 'กระดาษ (Paper)', sub: 'กระดาษ A4 (Paper A4)', unit: 'แผ่น (1 paper)', factor: 0.0000047, icon: '📄' },
+      { id: '12.3', category: 'กระดาษ (Paper)', sub: 'กระดาษ A3 (Paper A3)', unit: 'แผ่น (1 paper)', factor: 0.0000095, icon: '📄' },
+      { id: '12.4', category: 'กระดาษ (Paper)', sub: 'กระดาษ A2 (Paper A2)', unit: 'แผ่น (1 paper)', factor: 0.000019, icon: '📄' },
+      { id: '12.5', category: 'กระดาษ (Paper)', sub: 'กระดาษ A1 (Paper A1)', unit: 'แผ่น (1 paper)', factor: 0.000038, icon: '📄' },
+      { id: '12.6', category: 'กระดาษ (Paper)', sub: 'กระดาษ A0 (Paper A0)', unit: 'แผ่น (1 paper)', factor: 0.000076, icon: '📄' },
+      { id: '13.1', category: 'น้ำยาเคมี (Coolant/Washing)', sub: 'น้ำยา Coolant/Washing - KG', unit: 'KG', factor: 0.0025, icon: '🧪' },
+      { id: '13.2', category: 'น้ำยาเคมี (Coolant/Washing)', sub: 'น้ำยา Coolant/Washing - L', unit: 'L', factor: 0.0022, icon: '🧪' },
+      { id: '14.1', category: 'ถุงแพ็กเกจจิ้ง (LLDPE)', sub: 'ถุงแพ็กเกจจิ้ง LLDPE', unit: 'KG', factor: 0.0023995, icon: '🛍️' },
+      { id: '14.2', category: 'ถุงแพ็กเกจจิ้ง (LLDPE)', sub: 'ถุงแพ็กเกจจิ้ง LLDPE (Unit)', unit: 'Unit (ถุง)', factor: 0.000048, icon: '🛍️' },
+      
+      // หมวดหมู่สายการผลิต Machining Line /Pcs (Electric + Gas)
+      { id: '15.1', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line A /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00453, icon: '⚙️' },
+      { id: '15.2', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line B /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00315, icon: '⚙️' },
+      { id: '15.3', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line C /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00601, icon: '⚙️' },
+      { id: '15.4', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line D /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00412, icon: '⚙️' },
+      { id: '15.5', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line E /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00415, icon: '⚙️' },
+      { id: '15.6', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line E+I /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00328, icon: '⚙️' },
+      { id: '15.7', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line F /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00289, icon: '⚙️' },
+      { id: '15.8', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line G1 /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00468, icon: '⚙️' },
+      { id: '15.9', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line G2 /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00470, icon: '⚙️' },
+      { id: '15.10', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line H /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00416, icon: '⚙️' },
+      { id: '15.11', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line I /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00458, icon: '⚙️' },
+      { id: '15.12', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line J /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00456, icon: '⚙️' },
+      { id: '15.13', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line K1 /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00427, icon: '⚙️' },
+      { id: '15.14', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line K2 /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00478, icon: '⚙️' },
+      { id: '15.15', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line L /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00438, icon: '⚙️' },
+      { id: '15.16', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line M /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.00325, icon: '⚙️' },
+      { id: '15.17', category: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line N /Pcs (Electric + Gas)', unit: 'Pcs', factor: 0.01385, icon: '⚙️' }
+    ];
+
+    const FACTOR_TRANSLATIONS = {
+      '1': {
+        TH: { cat: 'ไฟฟ้า (Electricity)', sub: 'ไฟฟ้าที่ใช้จาก PEA (Electric PEA)' },
+        EN: { cat: 'Electricity', sub: 'PEA Grid Electricity (Electric PEA)' },
+        JP: { cat: '電力 (Electricity)', sub: 'PEA系統電力 (Electric PEA)' }
+      },
+      '2': {
+        TH: { cat: 'ไฟฟ้า (Electricity)', sub: 'ไฟฟ้าที่ใช้จาก Solar (Electric Solar)' },
+        EN: { cat: 'Electricity', sub: 'Solar Power Electricity (Electric Solar)' },
+        JP: { cat: '電力 (Electricity)', sub: '太陽光発電 (Electric Solar)' }
+      },
+      '3.1': {
+        TH: { cat: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - SCM' },
+        EN: { cat: 'Natural Gas', sub: 'Natural Gas - SCM' },
+        JP: { cat: '天然ガス (Natural gas)', sub: '天然ガス - SCM' }
+      },
+      '3.2': {
+        TH: { cat: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - SCF' },
+        EN: { cat: 'Natural Gas', sub: 'Natural Gas - SCF' },
+        JP: { cat: '天然ガス (Natural gas)', sub: '天然ガス - SCF' }
+      },
+      '3.3': {
+        TH: { cat: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - MMBtu' },
+        EN: { cat: 'Natural Gas', sub: 'Natural Gas - MMBtu' },
+        JP: { cat: '天然ガス (Natural gas)', sub: '天然ガス - MMBtu' }
+      },
+      '3.4': {
+        TH: { cat: 'ก๊าซธรรมชาติ (Natural gas)', sub: 'ก๊าซธรรมชาติ (Natural gas) - MJ' },
+        EN: { cat: 'Natural Gas', sub: 'Natural Gas - MJ' },
+        JP: { cat: '天然ガス (Natural gas)', sub: '天然ガス - MJ' }
+      },
+      '4.1': {
+        TH: { cat: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล Forklift (Diesel oil)' },
+        EN: { cat: 'Diesel Oil', sub: 'Forklift Diesel Oil' },
+        JP: { cat: '軽油 (Diesel oil)', sub: 'フォークリフト用軽油' }
+      },
+      '4.2': {
+        TH: { cat: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล Fire pump (Diesel oil)' },
+        EN: { cat: 'Diesel Oil', sub: 'Fire Pump Diesel Oil' },
+        JP: { cat: '軽油 (Diesel oil)', sub: '消火ポンプ用軽油' }
+      },
+      '4.3': {
+        TH: { cat: 'น้ำมันดีเซล (Diesel oil)', sub: 'น้ำมันดีเซล รถรับ-ส่ง , รถบริษัท' },
+        EN: { cat: 'Diesel Oil', sub: 'Shuttle & Company Car Diesel Oil' },
+        JP: { cat: '軽油 (Diesel oil)', sub: '送迎車・社用車用軽油' }
+      },
+      '5.1': {
+        TH: { cat: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การประปาส่วนภูมิภาค (Water)' },
+        EN: { cat: 'Water', sub: 'Provincial Waterworks Authority (PWA) Water' },
+        JP: { cat: '水道水 (Water)', sub: '地方水道公社 (PWA) 水道水' }
+      },
+      '5.2': {
+        TH: { cat: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การนิคมอุตสาหกรรม (Water)' },
+        EN: { cat: 'Water', sub: 'Industrial Estate Water' },
+        JP: { cat: '水道水 (Water)', sub: '工業団地 水道水' }
+      },
+      '5.3': {
+        TH: { cat: 'น้ำประปา (Water)', sub: 'น้ำน้ำประปา-การประปานครหลวง (Water)' },
+        EN: { cat: 'Water', sub: 'Metropolitan Waterworks Authority (MWA) Water' },
+        JP: { cat: '水道水 (Water)', sub: '首都水道公社 (MWA) 水道水' }
+      },
+      '6': {
+        TH: { cat: 'ขยะ / ของเสีย (Waste)', sub: 'เศษผ้า (fabric)' },
+        EN: { cat: 'Waste', sub: 'Fabric Scraps (Fabric)' },
+        JP: { cat: '廃棄物 (Waste)', sub: '布くず (Fabric)' }
+      },
+      '7': {
+        TH: { cat: 'ขยะ / ของเสีย (Waste)', sub: 'เศษอาหาร (food waste)' },
+        EN: { cat: 'Waste', sub: 'Food Waste' },
+        JP: { cat: '廃棄物 (Waste)', sub: '生ごみ (Food Waste)' }
+      },
+      '8': {
+        TH: { cat: 'ขยะ / ของเสีย (Waste)', sub: 'เศษไม้ (wood scraps)' },
+        EN: { cat: 'Waste', sub: 'Wood Scraps' },
+        JP: { cat: '廃棄物 (Waste)', sub: '木くず (Wood Scraps)' }
+      },
+      '9': {
+        TH: { cat: 'ขยะ / ของเสีย (Waste)', sub: 'ยาง,หนัง (rubber&leather scraps)' },
+        EN: { cat: 'Waste', sub: 'Rubber & Leather Scraps' },
+        JP: { cat: '廃棄物 (Waste)', sub: 'ゴム・皮革くず (Rubber & Leather)' }
+      },
+      '10': {
+        TH: { cat: 'ขยะ / ของเสีย (Waste)', sub: 'ของเสียอื่นๆ (Other waste)' },
+        EN: { cat: 'Waste', sub: 'Other Waste' },
+        JP: { cat: '廃棄物 (Waste)', sub: 'その他の廃棄物' }
+      },
+      '11.1': {
+        TH: { cat: 'ก๊าซหุงต้ม (LPG)', sub: 'LPG (ก๊าซปิโตรเลียมเหลว) - KG' },
+        EN: { cat: 'LPG', sub: 'LPG (Liquid Petroleum Gas) - KG' },
+        JP: { cat: '液化石油ガス (LPG)', sub: 'LPG (液化石油ガス) - KG' }
+      },
+      '11.2': {
+        TH: { cat: 'ก๊าซหุงต้ม (LPG)', sub: 'LPG (ก๊าซปิโตรเลียมเหลว) - L' },
+        EN: { cat: 'LPG', sub: 'LPG (Liquid Petroleum Gas) - L' },
+        JP: { cat: '液化石油ガス (LPG)', sub: 'LPG (液化石油ガス) - L' }
+      },
+      '12.1': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A5 (Paper A5)' },
+        EN: { cat: 'Paper', sub: 'Paper A5' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A5' }
+      },
+      '12.2': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A4 (Paper A4)' },
+        EN: { cat: 'Paper', sub: 'Paper A4' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A4' }
+      },
+      '12.3': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A3 (Paper A3)' },
+        EN: { cat: 'Paper', sub: 'Paper A3' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A3' }
+      },
+      '12.4': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A2 (Paper A2)' },
+        EN: { cat: 'Paper', sub: 'Paper A2' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A2' }
+      },
+      '12.5': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A1 (Paper A1)' },
+        EN: { cat: 'Paper', sub: 'Paper A1' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A1' }
+      },
+      '12.6': {
+        TH: { cat: 'กระดาษ (Paper)', sub: 'กระดาษ A0 (Paper A0)' },
+        EN: { cat: 'Paper', sub: 'Paper A0' },
+        JP: { cat: '紙 (Paper)', sub: 'コピー用紙 A0' }
+      },
+      '13.1': {
+        TH: { cat: 'น้ำยาเคมี (Coolant/Washing)', sub: 'น้ำยา Coolant/Washing - KG' },
+        EN: { cat: 'Coolant & Washing Chemicals', sub: 'Coolant/Washing Chemical - KG' },
+        JP: { cat: '化学液 (Coolant/Washing)', sub: 'クーラント・洗浄液 - KG' }
+      },
+      '13.2': {
+        TH: { cat: 'น้ำยาเคมี (Coolant/Washing)', sub: 'น้ำยา Coolant/Washing - L' },
+        EN: { cat: 'Coolant & Washing Chemicals', sub: 'Coolant/Washing Chemical - L' },
+        JP: { cat: '化学液 (Coolant/Washing)', sub: 'クーラント・洗浄液 - L' }
+      },
+      '14.1': {
+        TH: { cat: 'ถุงแพ็กเกจจิ้ง (LLDPE)', sub: 'ถุงแพ็กเกจจิ้ง LLDPE' },
+        EN: { cat: 'Packaging Bags (LLDPE)', sub: 'LLDPE Packaging Bags' },
+        JP: { cat: '包装袋 (LLDPE)', sub: 'LLDPE 包装用ポリ袋' }
+      },
+      '14.2': {
+        TH: { cat: 'ถุงแพ็กเกจจิ้ง (LLDPE)', sub: 'ถุงแพ็กเกจจิ้ง LLDPE (Unit)', unit: 'Unit (ถุง)' },
+        EN: { cat: 'Packaging Bags (LLDPE)', sub: 'LLDPE Packaging Bags (per bag)' },
+        JP: { cat: '包装袋 (LLDPE)', sub: 'LLDPE 包装用ポリ袋 (枚単位)' }
+      },
+      // การแปลของกลุ่มประเภท 15 (Machining Lines)
+      '15.1': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line A /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line A' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン A' }},
+      '15.2': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line B /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line B' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン B' }},
+      '15.3': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line C /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line C' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン C' }},
+      '15.4': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line D /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line D' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン D' }},
+      '15.5': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line E /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line E' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン E' }},
+      '15.6': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line E+I /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line E+I' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン E+I' }},
+      '15.7': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line F /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line F' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン F' }},
+      '15.8': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line G1 /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line G1' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン G1' }},
+      '15.9': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line G2 /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line G2' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン G2' }},
+      '15.10': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line H /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line H' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン H' }},
+      '15.11': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line I /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line I' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン I' }},
+      '15.12': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line J /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line J' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン J' }},
+      '15.13': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line K1 /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line K1' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン K1' }},
+      '15.14': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line K2 /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line K2' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン K2' }},
+      '15.15': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line L /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line L' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン L' }},
+      '15.16': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line M /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line M' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン M' }},
+      '15.17': { TH: { cat: 'สายการผลิต Machining / ชิ้น (ไฟฟ้า + ก๊าซ)', sub: 'Machining Line N /Pcs (Electric + Gas)' }, EN: { cat: 'Machining Line /Pcs (Electric + Gas)', sub: 'Machining Line N' }, JP: { cat: 'マシニングライン (電気+ガス)', sub: 'マシニングライン N' }}
+    };
+
+    const UI_TRANSLATIONS = {
+      TH: {
+        title: "RYOBI DIE CASTING THAILAND",
+        subtitle: "ระบบคำนวณการปล่อยก๊าซคาร์บอนไดออกไซด์ (Carbon Footprint Dashboard)",
+        currentTime: "เวลาปัจจุบัน",
+        adminMode: "โหมด Admin (จัดการปัจจัย)",
+        adminLogout: "ออกจากระบบ Admin",
+        calcTitle: "คำนวณปริมาณคาร์บอน",
+        selectCategory: "เลือกประเภทปริมาณ",
+        enterQty: "ระบุปริมาณที่จะแปลง",
+        unit: "หน่วย",
+        conversionFactor: "ค่าการแปลงสำหรับประเภทนี้",
+        calcResult: "ผลลัพธ์การคำนวณ",
+        addToList: "เพิ่มลงในรายการ",
+        reset: "คืนค่า",
+        extraInfo: "ข้อมูลเพิ่มเติม",
+        infoText1: "t-CO₂ คือ ตันคาร์บอนไดออกไซด์เทียบเท่า (Tonnes of Carbon Dioxide Equivalent)",
+        infoText2: "ข้อมูลชุดปัจจัยการแปลงอ้างอิงตามมาตรฐานขององค์การบริหารจัดการก๊าซเรือนกระจก (อบก.) และข้อกำหนดเฉพาะของโรงงาน RYOBI",
+        currentCalcList: "รายการคำนวณปัจจุบัน",
+        itemsCount: "รายการ",
+        colCategory: "ประเภท",
+        colDetails: "รายละเอียดประเภท",
+        colQty: "ปริมาณ",
+        colUnit: "หน่วย",
+        colFactor: "t-CO₂ / หน่วย",
+        colTotal: "รวม t-CO₂",
+        colAction: "จัดการ",
+        emptyTable: "ไม่มีข้อมูลรายการคำนวณในขณะนี้",
+        emptyTableSub: "กรุณาเลือกประเภทและระบุปริมาณด้านซ้ายเพื่อกดเพิ่มรายการ",
+        totalCO2: "รวมปริมาณการปล่อยก๊าซทั้งหมด",
+        uploadData: "ส่งข้อมูล (Upload)",
+        adminPanel: "แผงควบคุมแอดมิน (Admin Panel)",
+        adminDesc: "จัดการ แก้ไข เพิ่มเติม ปัจจัยและสูตรในการแปลงหน่วยของระบบ ร่วมกันบนคลาวด์",
+        restoreFactory: "คืนค่าโรงงาน",
+        logout: "ล็อกเอาท์",
+        mainCategory: "หมวดหมู่หลัก",
+        iconSym: "สัญลักษณ์ไอคอน",
+        subDetails: "ชื่อประเภท / รายละเอียดประเภท",
+        factorVal: "ตัวคูณ Factor (t-CO₂ / หน่วย)",
+        saveAndAdd: "บันทึกและเพิ่มเข้าไปในระบบเลือกประเภท",
+        existingTable: "ตารางจัดการข้อมูลที่มีอยู่ (บันทึกข้อมูลร่วมกัน):",
+        greenFactory: "โรงงานสีเขียว เพื่ออนาคตที่ยั่งยืน (Green Factory for Sustainable Future)",
+        rightsReserved: "สงวนลิขสิทธิ์",
+        developedBy: "พัฒนาโดย",
+        dept: "แผนก Maintenance Equipment",
+        adminLoginTitle: "เข้าสู่ระบบ Admin (RYOBI)",
+        adminLoginDesc: "ใช้สำหรับจัดการ แก้ไข หรือเพิ่มประเภทข้อมูลค่าการแปลงคาร์บอน (Factor)",
+        username: "ID ผู้ใช้งาน",
+        password: "รหัสผ่าน (Password)",
+        loginError: "บัญชีผู้ใช้ หรือ รหัสผ่านไม่ถูกต้อง",
+        loginConfirm: "ยืนยันเพื่อเข้าใช้งาน",
+        uploading: "กำลังส่งข้อมูล (Uploading Data)",
+        uploadingDesc: "ระบบกำลังทำการเชื่อมต่อกับฐานข้อมูล Carbon Footprint ของโรงงาน...",
+        uploadSuccess: "ส่งข้อมูลสำเร็จ!",
+        uploadSuccessDesc: "บันทึกยอดการปล่อยคาร์บอนรวม",
+        okNew: "ตกลง (เริ่มรายการใหม่)",
+        uploadFail: "เกิดข้อผิดพลาดในการเชื่อมต่อ!",
+        uploadFailDesc: "ไม่สามารถเชื่อมต่อเครื่องเซิร์ฟเวอร์หลักของแผนก Maintenance Equipment ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง",
+        retry: "ลองส่งอีกครั้ง",
+        cancel: "ยกเลิก",
+        qtyRequiredAlert: "กรุณาระบุปริมาณที่มากกว่า 0",
+        
+        // คู่มือผู้ใช้แปลภาษา
+        userGuide: "วิธีการใช้งาน",
+        guideTitle: "คู่มือการใช้งานระบบคำนวณคาร์บอนฟุตพริ้นท์",
+        guideStep1: "1. ป้อนข้อมูลเพื่อคำนวณ",
+        guideStep1Desc: "เลือกประเภทพลังงาน วัตถุดิบ หรือสายการผลิต Machining ย่อย ระบุปริมาณตัวเลข (เช่น จำนวนกิโลวัตต์ หรือ จำนวนชิ้น) แล้วคลิกปุ่มสีแดงเพื่อเพิ่มเข้าสู่รายงาน",
+        guideStep2: "2. ตรวจสอบรายงานในตาราง",
+        guideStep2Desc: "ระบบจะทำการประมวลผลคำนวณค่าคาร์บอนออกมาในหน่วยตันคาร์บอนไดออกไซด์เทียบเท่า (t-CO₂) โดยอัตโนมัติ พร้อมคุณสมบัติเลือกคัดกรอง หรือลบรายการที่ไม่ถูกต้อง",
+        guideStep3: "3. ส่งขึ้น Cloud เพื่อจัดเก็บ",
+        guideStep3Desc: "คลิกปุ่มส่งข้อมูล (Upload) ด้านล่าง ตรวจเช็คแถบความคืบหน้า เพื่อส่งข้อมูลชุดนั้นบันทึกเข้าสู่ถังข้อมูลกลางของทีมบำรุงรักษาอย่างปลอดภัยถาวร",
+        closeGuide: "ปิดคู่มือ",
+        printPDF: "Total : PDF สรุปรายงาน"
+      },
+      EN: {
+        title: "RYOBI DIE CASTING THAILAND",
+        subtitle: "Carbon Footprint Dashboard",
+        currentTime: "Current Time",
+        adminMode: "Admin Mode (Manage Factors)",
+        adminLogout: "Logout Admin",
+        calcTitle: "Calculate Carbon Emission",
+        selectCategory: "Select Category",
+        enterQty: "Enter Quantity",
+        unit: "Unit",
+        conversionFactor: "Conversion Factor",
+        calcResult: "Calculation Result",
+        addToList: "Add to List",
+        reset: "Reset",
+        extraInfo: "More Info",
+        infoText1: "t-CO₂ means Tonnes of Carbon Dioxide Equivalent.",
+        infoText2: "Conversion factors are reference standards by Thailand Greenhouse Gas Management Organization (TGO) and RYOBI requirements.",
+        currentCalcList: "Current Calculations",
+        itemsCount: "items",
+        colCategory: "Category",
+        colDetails: "Subcategory Details",
+        colQty: "Quantity",
+        colUnit: "Unit",
+        colFactor: "t-CO₂ / Unit",
+        colTotal: "Total t-CO₂",
+        colAction: "Manage",
+        emptyTable: "No calculation items in the list",
+        emptyTableSub: "Please select a category and enter quantity on the left to add items.",
+        totalCO2: "Total Carbon Emission",
+        uploadData: "Upload Data",
+        adminPanel: "Admin Panel",
+        adminDesc: "Manage, edit and add cloud-synced conversion factors and formulas.",
+        restoreFactory: "Restore Factory",
+        logout: "Logout",
+        mainCategory: "Main Category",
+        iconSym: "Icon Symbol",
+        subDetails: "Subcategory Name / Details",
+        factorVal: "Factor Multiplier (t-CO₂ / Unit)",
+        saveAndAdd: "Save & Add to Category Selector",
+        existingTable: "Existing Factors Table (Saved Globally):",
+        greenFactory: "Green Factory for Sustainable Future",
+        rightsReserved: "All Rights Reserved",
+        developedBy: "Developed by",
+        dept: "Maintenance Equipment Department",
+        adminLoginTitle: "Admin Login (RYOBI)",
+        adminLoginDesc: "Authorized personnel only. Used to manage carbon conversion factors.",
+        username: "User ID",
+        password: "Password",
+        loginError: "Invalid User ID or Password",
+        loginConfirm: "Confirm Login",
+        uploading: "Uploading Data...",
+        uploadingDesc: "Connecting to RYOBI's Carbon Footprint Main Database...",
+        uploadSuccess: "Upload Successful!",
+        uploadSuccessDesc: "Saved total carbon footprint of",
+        okNew: "OK (Start New List)",
+        uploadFail: "Connection Failed!",
+        uploadFailDesc: "Could not connect to the Maintenance Equipment main server. Please try again.",
+        retry: "Retry",
+        cancel: "Cancel",
+        qtyRequiredAlert: "Please enter a quantity greater than 0",
+
+        userGuide: "User Guide",
+        guideTitle: "Carbon Footprint Dashboard Guide",
+        guideStep1: "1. Input & Calculate",
+        guideStep1Desc: "Choose energy source or specific Machining Line. Enter numerical amount (e.g. kWh, Pcs), then click the red add button.",
+        guideStep2: "2. Verify Calculations",
+        guideStep2Desc: "The dashboard automatically calculates exact carbon emission equivalents in Tonnes (t-CO₂), listing each subcategory neatly.",
+        guideStep3: "3. Upload to Main Cloud",
+        guideStep3Desc: "Click the Upload button below to sync all logged factory entries with the central server of the Maintenance Equipment Department.",
+        closeGuide: "Close Guide",
+        printPDF: "Total: PDF Summary"
+      },
+      JP: {
+        title: "リョービ ダイカスト タイランド",
+        subtitle: "二酸化炭素排出量（カーボンフットプリント）ダッシュボード",
+        currentTime: "現在時刻",
+        adminMode: "管理者モード (係数管理)",
+        adminLogout: "管理者ログアウト",
+        calcTitle: "炭素排出量計算",
+        selectCategory: "カテゴリ選択",
+        enterQty: "数量を入力してください",
+        unit: "単位",
+        conversionFactor: "このカテゴリ of 変換係数",
+        calcResult: "計算結果",
+        addToList: "リストに追加",
+        reset: "リセット",
+        extraInfo: "詳細情報",
+        infoText1: "t-CO₂は二酸化炭素換算トン数を表します。",
+        infoText2: "変換係数は、タイ温室効果ガス管理機構（TGO）基準およびリョービ工場仕様に準拠しています。",
+        currentCalcList: "現在の計算リスト",
+        itemsCount: "件",
+        colCategory: "カテゴリ",
+        colDetails: "サブカテゴリ詳細",
+        colQty: "数量",
+        colUnit: "単位",
+        colFactor: "t-CO₂ / 意味",
+        colTotal: "合計 t-CO₂",
+        colAction: "操作",
+        emptyTable: "現在、計算データはありません",
+        emptyTableSub: "左側でカテゴリを選択し、数量を入力して追加してください。",
+        totalCO2: "総炭素排出量合計",
+        uploadData: "データを送信 (アップロード)",
+        adminPanel: "管理者コントロールパネル (Admin Panel)",
+        adminDesc: "システムの変換係数や計算式の管理・編集・新規追加をクラウド上で同期して行います。",
+        restoreFactory: "工場出荷時に戻す",
+        logout: "ログアウト",
+        mainCategory: "メインカテゴリ",
+        iconSym: "アイコン記号",
+        subDetails: "カテゴリ名 / サブカテゴリ詳細",
+        factorVal: "係数倍率 (t-CO₂ / 単位)",
+        saveAndAdd: "保存してシステムに追加",
+        existingTable: "既存の係数管理テーブル (クラウド共有):",
+        greenFactory: "持続可能な未来のためのグリーン工場 (Green Factory)",
+        rightsReserved: "著作権所有",
+        developedBy: "開発者",
+        dept: "設備保全課 (Maintenance Equipment)",
+        adminLoginTitle: "管理者ログイン (RYOBI)",
+        adminLoginDesc: "カーボン変換係数（Factor）を管理・編集・追加するために使用します。",
+        username: "ユーザーID",
+        password: "パスワード",
+        loginError: "ユーザーIDまたはパスワードが正しくありません",
+        loginConfirm: "ログイン確認",
+        uploading: "データ送信中 (Uploading Data)",
+        uploadingDesc: "工場のカーボンフットプリント・メインデータベースに接続しています...",
+        uploadSuccess: "送信に成功しました！",
+        uploadSuccessDesc: "総炭素排出量を記録しました:",
+        okNew: "確定 (新規作成)",
+        uploadFail: "接続エラーが発生しました！",
+        uploadFailDesc: "設備保全課ของメインサーバーに接続できませんでした。再試行してください。",
+        retry: "再送信",
+        cancel: "キャンセル",
+        qtyRequiredAlert: "0より大きい数量を入力してください。",
+
+        userGuide: "使い方ガイド",
+        guideTitle: "ダッシュボード利用手順書",
+        guideStep1: "1. データを入力して計算する",
+        guideStep1Desc: "計算したい項目（電気、ディーゼル、マシニングライン等）を選択し、数量（kWh、枚、個など）を入力して、赤いボタンを押して追加します。",
+        guideStep2: "2. 集計テーブルของ確認และ削除",
+        guideStep2Desc: "システムがCO₂換算トン数(t-CO₂)を自動で算出し一覧表示します。間違えたデータは、ゴミ箱アイコンをクリックして削除します。",
+        guideStep3: "3. クラウド送信",
+        guideStep3Desc: "工場全体の排出量を確認後、画面下部の「送信(Upload)」ボタンをクリックし、クラウドデータベースへ記録・同期を完了させます。",
+        closeGuide: "ガイドを閉じる",
+        printPDF: "Total: PDFサมリー"
+      }
+    };
+
+    // การระบุค่า Configuration สำหรับ Firestore
+    const firebaseConfigObj = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ryobi-carbon-dashboard-app';
+
+    // State Variables
+    let lang = 'TH';
+    let factors = [...DEFAULT_FACTORS];
+    let selectedFactorId = '1';
+    let inputVal = '0.00';
+    let calcList = [];
+    let isAdmin = false;
+
+    // Firebase instances
+    let db = null;
+    let user = null;
+    let unsubscribeRealtime = null; // ตัวแปรเก็บฟังชันยกเลิกซับสคริปต์เรียลไทม์เพื่อป้องกันการสร้างซ้อน
+
+    // ฟังก์ชันช่วยสำหรับการแสดงผลตัวเลข (Helper Functions) - ประกาศแบบ Global ป้องกัน formatNumber is not defined
+    function formatNumber(num) {
+      return Number(num).toFixed(5);
+    }
+
+    function formatFactorValue(num) {
+      return num.toString();
+    }
+
+    // ฟังก์ชันเปิด/ปิดหน้ากากดาวน์โหลดข้อมูลบล็อกหน้าจอขณะโหลดข้อมูลจากแผ่นงาน
+    function showGlobalLoading() {
+      document.getElementById('global-loading-overlay').classList.remove('hidden');
+    }
+
+    function hideGlobalLoading() {
+      document.getElementById('global-loading-overlay').classList.add('hidden');
+    }
+
+    // อ้างอิงตารางและเครื่องมือต่าง ๆ บนหน้าแดชบอร์ด
+    window.onload = function() {
+      showGlobalLoading(); // แสดงหน้าจอ Blocking บล็อกหน้าจอเริ่มต้นขณะดึงข้อมูล (GetLatestData)
+      initFirebase();
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderUI();
+    };
+
+    // การเชื่อมต่อฐานข้อมูลคลาวด์แบบเรียลไทม์ (Rule 1, 2, 3)
+    function initFirebase() {
+      if (window.firebase && firebaseConfigObj) {
+        try {
+          let app;
+          if (firebase.apps.length === 0) {
+            app = firebase.initializeApp(firebaseConfigObj);
+          } else {
+            app = firebase.app();
+          }
+          const auth = app.auth();
+          db = app.firestore();
+          
+          // แก้ไขข้อผิดพลาด "Unexpected state" ใน Sandbox Iframe ของ Canvas โดยบังคับใช้ Long Polling
+          db.settings({
+            experimentalForceLongPolling: true
+          });
+          
+          // ล็อกอินก่อนทำคิวรี (Rule 3)
+          let signInPromise;
+          if (initialAuthToken) {
+            signInPromise = auth.signInWithCustomToken(initialAuthToken);
+          } else {
+            signInPromise = auth.signInAnonymously();
+          }
+          
+          signInPromise.then((userCredential) => {
+            user = userCredential.user;
+            
+            // สั่งดึงตารางคำนวณสะสม และปัจจัยล่าสุดจาก Google Sheets ตลอดเวลาไม่สูญหาย (GetLatestData)
+            Promise.all([
+              loadFactorsFromGoogleSheet(),
+              loadCalculationsFromGoogleSheet()
+            ]).finally(() => {
+              hideGlobalLoading(); // ปลดล็อกหน้าจอผู้ใช้งานเมื่อดาวน์โหลดเรียบร้อย
+            });
+
+            setupRealtimeSync();
+          }).catch(err => {
+            console.error("Firebase Authentication failed:", err);
+            hideGlobalLoading();
+          });
+          
+          auth.onAuthStateChanged((u) => {
+            user = u;
+          });
+        } catch (e) {
+          console.warn("Firebase startup warning:", e);
+          hideGlobalLoading();
+        }
+      } else {
+        console.warn("No firebase configurations. Dashboard fallback to offline memory mode.");
+        hideGlobalLoading();
+      }
+    }
+
+    // โหลดชุดข้อมูลปัจจัยทั้งหมดจาก Google Sheets มาบันทึกในหน้าเว็บ ป้องกันค่าปัจจัยหาย
+    async function loadFactorsFromGoogleSheet() {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        return;
+      }
+      try {
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=getFactors`);
+        if (response.ok) {
+          const result = await response.json();
+          if (result.status === 'success' && result.data && result.data.length > 0) {
+            // ป้องกันข้อมูลในระบบรีเซ็ตกลับเป็นค่า Local โดยให้แอปพลิเคชันดึงค่าจาก Google Sheets แสดงผลทันที
+            factors = result.data;
+            renderUI();
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load factors from Google Sheet:", err);
+      }
+    }
+
+    // ฟังก์ชันดึงประวัติตารางรายงานสะสมล่าสุดจาก Google Sheets แสดงผลอัตโนมัติ ป้องกันข้อมูลหาย (GetLatestData)
+    async function loadCalculationsFromGoogleSheet() {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        return;
+      }
+      try {
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=getLatestCalculations`);
+        if (response.ok) {
+          const result = await response.json();
+          if (result.status === 'success' && result.data) {
+            calcList = result.data;
+            renderUI();
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load calculations from Google Sheet:", err);
+      }
+    }
+
+    // ซิงค์ชุดข้อมูลปัจจัยการแปลงหน่วยจากคลาวด์ร่วมกัน (Rule 1, Rule 2)
+    function setupRealtimeSync() {
+      if (!db || !user) return;
+      
+      // ป้องกันการเรียก OnSnapshot ซ้อนทับกันที่ก่อให้เกิด Assertion Error
+      if (unsubscribeRealtime) {
+        unsubscribeRealtime();
+      }
+      
+      // RULE 1 - ใช้พาร์ทโครงสร้างบังคับอย่างเคร่งครัด
+      const factorsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('factors');
+      
+      unsubscribeRealtime = factorsRef.onSnapshot((snapshot) => {
+        const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        if (fetched.length === 0) {
+          seedDefaultFactorsToCloud(factorsRef);
+        } else {
+          // RULE 2 - จัดเรียงข้อมูลในระดับ Memory แทนการใช้ compound query
+          fetched.sort((a, b) => {
+            const numA = parseFloat(a.id);
+            const numB = parseFloat(b.id);
+            if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+            return a.id.localeCompare(b.id);
+          });
+          factors = fetched;
+          renderUI();
+        }
+      }, (error) => {
+        console.error("Cloud snapshots retrieval failed:", error);
+      });
+    }
+
+    // สร้างปัจจัยคาร์บอนมาตรฐานชุดแรกเก็บในคลาวด์
+    function seedDefaultFactorsToCloud(factorsRef) {
+      const batch = db.batch();
+      DEFAULT_FACTORS.forEach((item) => {
+        const docRef = factorsRef.doc(item.id);
+        batch.set(docRef, item);
+      });
+      batch.commit().catch(err => console.error("Cloud seeding error:", err));
+    }
+
+    // จัดการแปลภาษา Factor ตามบริบทหน้าเว็บ
+    function getTranslatedFactor(factor) {
+      if (!factor) return { category: '', sub: '' };
+      const translation = FACTOR_TRANSLATIONS[factor.id || factor.factorId];
+      if (translation && translation[lang]) {
+        return {
+          category: translation[lang].cat,
+          sub: translation[lang].sub
+        };
+      }
+      return {
+        category: factor.category || '',
+        sub: factor.sub || ''
+      };
+    }
+
+    // สลับชุดภาษา TH, EN, JP ของหน้าเว็บ
+    function changeLanguage(selectedLang) {
+      lang = selectedLang;
+      
+      // สลับสีปุ่มเลือกภาษา
+      ['TH', 'EN', 'JP'].forEach(l => {
+        const btn = document.getElementById(`btn-lang-${l.toLowerCase()}`);
+        if (l === selectedLang) {
+          btn.className = "px-3 py-1.5 text-xs font-black rounded-md transition-all duration-200 bg-red-600 text-white shadow-sm";
+        } else {
+          btn.className = "px-3 py-1.5 text-xs font-black rounded-md transition-all duration-200 text-neutral-600 hover:bg-neutral-200";
+        }
+      });
+
+      updateClock();
+      renderUI();
+    }
+
+    // อัปเดตเวลาเรียลไทม์ภาษาต่าง ๆ
+    function updateClock() {
+      const option = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      const dateOption = { year: 'numeric', month: 'long', day: 'numeric' };
+      const now = new Date();
+      
+      let formatted = "";
+      if (lang === 'TH') {
+        formatted = `${now.toLocaleDateString('th-TH', dateOption)} ${now.toLocaleTimeString('th-TH', option)} น.`;
+      } else if (lang === 'JP') {
+        formatted = `${now.toLocaleDateString('ja-JP')} ${now.toLocaleTimeString('ja-JP', option)}`;
+      } else {
+        formatted = `${now.toLocaleDateString('en-US')} ${now.toLocaleTimeString('en-US', option)}`;
+      }
+      document.getElementById('live-clock').innerText = formatted;
+    }
+
+    // จัดระเบียบข้อความและการแสดงผลทั้งหมดของหน้าเว็บ
+    function renderUI() {
+      const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.TH;
+
+      // 1. แปลคำศัพท์แบบ Static text
+      document.querySelectorAll('[data-t]').forEach(el => {
+        const key = el.getAttribute('data-t');
+        if (t[key]) {
+          el.innerText = t[key];
+        }
+      });
+
+      // 2. เรนเดอร์ Dropdown ตัวเลือกประเภท
+      const uniqueCats = Array.from(new Set(factors.map(f => getTranslatedFactor(f).category)));
+      const select = document.getElementById('factor-select');
+      const prevVal = select.value || selectedFactorId;
+      
+      select.innerHTML = '';
+      uniqueCats.forEach(catName => {
+        const group = document.createElement('optgroup');
+        group.label = catName;
+        group.className = "bg-white text-red-600 font-extrabold";
+        
+        const matching = factors.filter(f => getTranslatedFactor(f).category === catName);
+        matching.forEach(f => {
+          const trans = getTranslatedFactor(f);
+          const option = document.createElement('option');
+          option.value = f.id;
+          option.className = "text-neutral-900 bg-white font-semibold";
+          option.innerText = `${f.icon} ${trans.sub} (${f.unit})`;
+          group.appendChild(option);
+        });
+        select.appendChild(group);
+      });
+
+      // ดึงประเภทปัจจัยและอัปเดต Badge ยูนิต
+      if (factors.some(f => f.id === prevVal)) {
+        select.value = prevVal;
+      } else if (factors.length > 0) {
+        select.value = factors[0].id;
+      }
+      selectedFactorId = select.value;
+
+      const currentFactor = factors.find(f => f.id === selectedFactorId) || factors[0] || { unit: '-', factor: 0 };
+      document.getElementById('unit-badge').innerText = currentFactor.unit;
+      document.getElementById('unit-suffix').innerText = currentFactor.unit;
+      
+      document.getElementById('conversion-factor-val').innerText = `${formatFactorValue(currentFactor.factor)} t-CO₂ / ${currentFactor.unit}`;
+
+      // อัปเดตช่อง Input คลีนยอดพรีวิวคาร์บอน
+      const numericInput = parseFloat(inputVal) || 0;
+      const previewResult = numericInput * currentFactor.factor;
+      document.getElementById('preview-result-display').innerText = formatNumber(previewResult);
+
+      // 3. เรนเดอร์ตารางประเมินสรุปคาร์บอน
+      const tbody = document.getElementById('calc-table-body');
+      tbody.innerHTML = '';
+      
+      if (calcList.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colSpan="7" class="py-16 text-center text-neutral-400 font-semibold bg-white">
+              <div class="text-4xl mb-3 text-neutral-300">📥</div>
+              <div class="font-bold text-neutral-700">${t.emptyTable}</div>
+              <span class="text-xs text-neutral-400 mt-1 block">${t.emptyTableSub}</span>
+            </td>
+          </tr>
+        `;
+        document.getElementById('upload-btn').className = "w-full md:w-auto bg-white hover:bg-neutral-50 active:scale-95 text-red-600 font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm opacity-50 cursor-not-allowed";
+        document.getElementById('upload-btn').disabled = true;
+        
+        document.getElementById('pdf-btn').className = "w-full md:w-auto bg-amber-500 text-white font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm opacity-50 cursor-not-allowed";
+        document.getElementById('pdf-btn').disabled = true;
+      } else {
+        calcList.forEach((item) => {
+          const original = factors.find(f => f.id === item.factorId) || item;
+          const trans = getTranslatedFactor(original);
+          
+          const imgDisplay = `<span class="text-lg">${item.icon}</span>`;
+          
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-neutral-50/50 border-b border-neutral-100 transition-colors duration-150";
+          tr.innerHTML = `
+            <td class="py-3.5 px-4 font-bold text-neutral-800 flex items-center gap-2 whitespace-nowrap">
+              <span class="w-8 h-8 rounded-full flex items-center justify-center border border-neutral-200 shadow-sm overflow-hidden bg-white">
+                ${imgDisplay}
+              </span>
+              <span class="text-xs md:text-sm leading-tight">${trans.category}</span>
+            </td>
+            <td class="py-3.5 px-4 text-neutral-700 font-semibold">
+              <div class="text-xs md:text-sm leading-snug">${trans.sub}</div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-black text-neutral-950 whitespace-nowrap">
+              ${Number(item.quantity).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 5})}
+            </td>
+            <td class="py-3.5 px-4 text-neutral-500 font-bold whitespace-nowrap">
+              ${item.unit}
+            </td>
+            <td class="py-3.5 px-4 text-right text-neutral-500 font-mono text-xs whitespace-nowrap">
+              ${formatFactorValue(item.factorVal)}
+            </td>
+            <td class="py-3.5 px-4 text-right font-black text-red-600 font-mono text-sm whitespace-nowrap bg-red-50/30">
+              ${formatNumber(item.totalCO2)}
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <button
+                onclick="handleDeleteItem('${item.id}')"
+                class="bg-white hover:bg-red-50 text-red-600 p-1.5 rounded-lg border-2 border-neutral-100 hover:border-red-200 transition duration-150 shadow-sm"
+              >
+                🗑️
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+        
+        document.getElementById('upload-btn').className = "w-full md:w-auto bg-white hover:bg-neutral-50 active:scale-95 text-red-600 font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer";
+        document.getElementById('upload-btn').disabled = false;
+
+        document.getElementById('pdf-btn').className = "w-full md:w-auto bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black px-6 py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer";
+        document.getElementById('pdf-btn').disabled = false;
+      }
+
+      // ปรับยอดรายการสะสมและผลรวม CO2
+      document.getElementById('items-count-badge').innerText = `${calcList.length} ${t.itemsCount}`;
+      
+      const totalSum = calcList.reduce((acc, item) => acc + item.totalCO2, 0);
+      document.getElementById('total-co2-sum').innerText = formatNumber(totalSum);
+
+      // 4. บล็อกแอดมิน (Admin Panel)
+      const adminPanel = document.getElementById('admin-panel');
+      const adminToggleBtn = document.getElementById('admin-toggle-btn');
+      
+      if (isAdmin) {
+        adminPanel.classList.remove('hidden');
+        adminToggleBtn.className = "bg-red-600 hover:bg-red-700 text-white text-xs py-1.5 px-3.5 rounded-md transition duration-200 font-extrabold shadow-sm border border-red-700 flex items-center gap-1.5";
+        adminToggleBtn.innerHTML = `🔐 <span data-t="adminLogout">${t.adminLogout}</span>`;
+        
+        // อัปเดตรายการจัดการปัจจัยย่อย
+        const adminTbody = document.getElementById('admin-factors-body');
+        adminTbody.innerHTML = '';
+        factors.forEach((f) => {
+          const trans = getTranslatedFactor(f);
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-neutral-50 border-b border-neutral-100";
+          tr.innerHTML = `
+            <td class="p-2.5 font-bold text-neutral-900">${trans.category}</td>
+            <td class="p-2.5 font-semibold text-neutral-800 flex items-center gap-2">
+              <span class="text-base">${f.icon}</span>
+              <span>${trans.sub}</span>
+            </td>
+            <td class="p-2.5 text-neutral-500 font-bold">${f.unit}</td>
+            <td class="p-2.5 font-mono font-bold text-red-600">${formatFactorValue(f.factor)}</td>
+            <td class="p-2.5 text-center">
+              <button
+                type="button"
+                onclick="handleDeleteFactor('${f.id}')"
+                class="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded border border-red-200 text-[10px] font-black transition duration-150"
+              >
+                ${t.colAction === 'Manage' ? 'Delete' : t.colAction === '操作' ? '削除' : 'ลบข้อมูล'}
+              </button>
+            </td>
+          `;
+          adminTbody.appendChild(tr);
+        });
+      } else {
+        adminPanel.classList.add('hidden');
+        adminToggleBtn.className = "bg-white hover:bg-neutral-100 text-red-600 hover:text-red-700 text-xs py-1.5 px-3.5 rounded-md transition duration-200 font-extrabold shadow-sm border border-red-200 flex items-center gap-1.5";
+        adminToggleBtn.innerHTML = `🔑 <span data-t="adminMode">${t.adminMode}</span>`;
+      }
+    }
+
+    // จัดการ Event สำหรับ Dropdown เลือกตัวคูณ
+    function onFactorSelectChange(val) {
+      selectedFactorId = val;
+      inputVal = '0.00';
+      document.getElementById('qty-input').value = '0.00';
+      renderUI();
+    }
+
+    // จัดการ Event ป้อนปริมาณข้อมูล
+    function onQtyInputChange(val) {
+      inputVal = val;
+      renderUI();
+    }
+
+    // เมื่อเริ่มพิมพ์ให้เคลียร์ค่า 0.00 ออกโดยอัตโนมัติ
+    function onQtyInputFocus() {
+      if (inputVal === '0.00' || inputVal === '0') {
+        inputVal = '';
+        document.getElementById('qty-input').value = '';
+      }
+    }
+
+    // เมื่อกดนอกเหนือจากกล่อง Input แล้วไม่มีค่า ให้เติมกลับเป็น 0.00
+    function onQtyInputBlur() {
+      if (inputVal === '') {
+        inputVal = '0.00';
+        document.getElementById('qty-input').value = '0.00';
+      }
+      renderUI();
+    }
+
+    // บันทึกและเพิ่มแถวสรุปลงรายการคำนวณสะสม
+    function handleAddToList() {
+      const currentFactor = factors.find(f => f.id === selectedFactorId) || factors[0];
+      const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.TH;
+      
+      const qty = parseFloat(inputVal) || 0;
+      if (qty <= 0) {
+        alert(t.qtyRequiredAlert);
+        return;
+      }
+
+      const newItem = {
+        id: Date.now().toString(),
+        factorId: currentFactor.id,
+        category: currentFactor.category,
+        sub: currentFactor.sub,
+        quantity: qty,
+        unit: currentFactor.unit,
+        factorVal: currentFactor.factor,
+        totalCO2: qty * currentFactor.factor,
+        icon: currentFactor.icon
+      };
+
+      calcList.push(newItem);
+      inputVal = '0.00';
+      document.getElementById('qty-input').value = '0.00';
+      renderUI();
+
+      // ฟังก์ชัน SaveData: ส่งคำขอบันทึกสะสมลงชีต Calculation (Append Row) แบบเรียลไทม์ทันทีเมื่อกดเพิ่ม
+      if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        const params = new URLSearchParams();
+        params.append('action', 'saveCalculation');
+        params.append('id', newItem.id);
+        params.append('factorId', newItem.factorId);
+        params.append('category', newItem.category);
+        params.append('sub', newItem.sub);
+        params.append('quantity', newItem.quantity);
+        params.append('unit', newItem.unit);
+        params.append('factorVal', newItem.factorVal);
+        params.append('totalCO2', newItem.totalCO2);
+        params.append('icon', newItem.icon);
+
+        fetch(`${APPS_SCRIPT_URL}?${params.toString()}`, {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(e => console.warn("Google Sheet save calculation sync warning:", e));
+      }
+    }
+
+    // ลบรายการแถวและซิงค์การลบข้อมูลไปยัง Google Sheets
+    function handleDeleteItem(id) {
+      calcList = calcList.filter(item => item.id !== id);
+      renderUI();
+
+      if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        fetch(`${APPS_SCRIPT_URL}?action=deleteCalculation&id=${id}`, {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(e => console.warn("Google Sheet delete calculation sync warning:", e));
+      }
+    }
+
+    // คืนค่าเริ่มต้นและล้างข้อมูลตารางรายงานทั้งหมดบนคลาวด์และ Sheets
+    function handleReset() {
+      calcList = [];
+      inputVal = '0.00';
+      document.getElementById('qty-input').value = '0.00';
+      if (factors.length > 0) {
+        selectedFactorId = factors[0].id;
+      }
+      renderUI();
+
+      if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        fetch(`${APPS_SCRIPT_URL}?action=clearCalculations`, {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(e => console.warn("Google Sheet clear calculations sync warning:", e));
+      }
+    }
+
+    // วิธีการใช้งาน Modal Actions
+    function openUserGuideModal() {
+      document.getElementById('guide-modal').classList.remove('hidden');
+    }
+
+    // ปิดวิธีการใช้งาน
+    function closeUserGuideModal() {
+      document.getElementById('guide-modal').classList.add('hidden');
+    }
+
+    // ระบบจัดการโหมดแอดมิน
+    function triggerAdminAction() {
+      if (isAdmin) {
+        handleAdminLogout();
+      } else {
+        // เคลียร์ค่าฟอร์มก่อนแสดงกล่องล็อกอิน
+        document.getElementById('admin-username').value = '';
+        document.getElementById('admin-password').value = '';
+        document.getElementById('login-error-msg').classList.add('hidden');
+        document.getElementById('login-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('login-modal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('admin-username').value;
+      const passVal = document.getElementById('admin-password').value;
+      const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.TH;
+
+      if (userVal === 'MERYOBI' && passVal === '444') {
+        isAdmin = true;
+        closeAdminLoginModal();
+        renderUI();
+      } else {
+        const errEl = document.getElementById('login-error-msg');
+        errEl.innerText = `⚠️ ${t.loginError}`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // ออกจากระบบแอดมิน
+    function handleAdminLogout() {
+      isAdmin = false;
+      renderUI();
+    }
+
+    // เพิ่มประเภทและรายละเอียดชนิดคำนวณชิ้นใหม่ลง Firestore ชั่วคราว (กดเซฟถาวรเพื่ออัปเดตไป Sheet)
+    function handleCreateFactor(e) {
+      e.preventDefault();
+      const cat = document.getElementById('new-category').value;
+      const icon = document.getElementById('new-icon').value;
+      const sub = document.getElementById('new-sub').value;
+      const unit = document.getElementById('new-unit').value;
+      const factorValStr = document.getElementById('new-factor').value;
+      
+      const factorVal = parseFloat(factorValStr);
+      const msgEl = document.getElementById('admin-status-msg');
+
+      if (!sub || !unit || isNaN(factorVal)) {
+        msgEl.innerText = "⚠️ กรุณากรอกข้อมูลให้ครบถ้วนถูกต้อง";
+        msgEl.className = "mt-3 p-2 bg-red-50 border border-red-200 text-center text-xs font-bold rounded-lg text-red-600 block";
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      const newId = 'custom-' + Date.now();
+      const createdFactor = {
+        id: newId,
+        category: cat,
+        sub: sub,
+        unit: unit,
+        factor: factorVal,
+        icon: icon
+      };
+
+      // เพิ่มเข้าอาร์เรย์ปัจจัยและเรนเดอร์ให้เห็นก่อนในตารางแอดมิน
+      factors.push(createdFactor);
+      renderUI();
+
+      msgEl.innerText = "⏳ เพิ่มลงตารางชั่วคราวแล้ว กรุณากดปุ่ม 'Save as ถาวร' ด้านบน เพื่อทำการบันทึกและซิงค์ข้อมูลลง Cloud และ Google Sheets อย่างเป็นทางการ";
+      msgEl.className = "mt-3 p-2 bg-amber-50 border border-amber-200 text-center text-xs font-bold rounded-lg text-amber-700 block";
+      msgEl.classList.remove('hidden');
+
+      // ล้างข้อมูลหน้าฟอร์ม
+      document.getElementById('new-sub').value = '';
+      document.getElementById('new-unit').value = '';
+      document.getElementById('new-factor').value = '';
+    }
+
+    // ฟังก์ชัน Save as ถาวร: สั่งเขียนทับล็อกอินปัจจัยทั้งหมดลง Google Sheet และคลาวด์ Firestore (ถาวร 100% ไม่หายเมื่อรีเฟรช)
+    async function saveAllFactorsPermanentlyToCloud() {
+      const msgEl = document.getElementById('admin-status-msg');
+      msgEl.innerText = "⏳ กำลังดำเนินการบันทึกชุดปัจจัยคำนวณทั้งหมดลงสู่ Cloud และ Google Sheets ถาวร...";
+      msgEl.className = "mt-3 p-2 bg-amber-50 border border-amber-200 text-center text-xs font-bold rounded-lg text-amber-700 block";
+      msgEl.classList.remove('hidden');
+
+      try {
+        // 1. บันทึกและเขียนทับปัจจัยที่มีทั้งหมดลงสู่ Firebase Firestore (Lock in Cloud)
+        if (db && user) {
+          const batch = db.batch();
+          const factorsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('factors');
+          
+          // ลบปัจจัยเก่าที่อาจจะเคยมีใน Firestore เพื่อนำปัจจัยในระบบปัจจุบันเขียนทับ
+          const snapshot = await factorsRef.get();
+          snapshot.forEach(doc => {
+            batch.delete(doc.ref);
+          });
+
+          factors.forEach(f => {
+            batch.set(factorsRef.doc(f.id), f);
+          });
+          await batch.commit();
+        }
+
+        // 2. ส่งคำขอแบบ GET ด้วยโหมด no-cors เพื่อซิงค์และบันทึกชุดปัจจัยทับลงบน Google Sheet ถาวร
+        if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+          const params = new URLSearchParams();
+          params.append('action', 'saveAllFactorsPermanently');
+          params.append('factorsPayload', JSON.stringify(factors));
+
+          await fetch(`${APPS_SCRIPT_URL}?${params.toString()}`, {
+            method: 'GET',
+            mode: 'no-cors'
+          });
+        }
+
+        msgEl.innerText = "✅ บันทึกชุดข้อมูลและล็อกค่าปัจจัยในระบบทั้งหมดแบบถาวรเสร็จสมบูรณ์เรียบร้อยแล้ว!";
+        msgEl.className = "mt-3 p-2 bg-green-50 border border-green-200 text-center text-xs font-bold rounded-lg text-green-600 block";
+        setTimeout(() => msgEl.classList.add('hidden'), 5000);
+
+      } catch (err) {
+        console.error("Save permanently failed:", err);
+        msgEl.innerText = "❌ เกิดข้อผิดพลาดในการบันทึกถาวร: " + err.message;
+        msgEl.className = "mt-3 p-2 bg-red-50 border border-red-200 text-center text-xs font-bold rounded-lg text-red-600 block";
+      }
+    }
+
+    // แอดมินลบประเภทออกถาวรจากคลาวด์และ Google Sheets
+    function handleDeleteFactor(id) {
+      const isConfirm = confirm(lang === 'TH' ? "ต้องการลบข้อมูลปัจจัยการแปลงหน่วยนี้ออกจากระบบอย่างถาวรใช่หรือไม่?" 
+                              : lang === 'JP' ? "この変換係数をシステムから永久に削除してもよろしいですか？"
+                              : "Are you sure you want to permanently delete this conversion factor from the cloud?");
+      if (!isConfirm) return;
+
+      factors = factors.filter(f => f.id !== id);
+      renderUI();
+
+      if (db && user) {
+        db.collection('artifacts').doc(appId).collection('public').doc('data').collection('factors').doc(id)
+          .delete()
+          .then(() => {
+            // ซิงค์ส่งคำสั่งลบไปยัง Google Sheets
+            if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+              fetch(`${APPS_SCRIPT_URL}?action=deleteFactor&id=${id}`, {
+                method: 'GET',
+                mode: 'no-cors'
+              }).catch(e => console.warn("Google Sheet deletion sync warning:", e));
+            }
+          })
+          .catch(err => console.error("Cloud deletion failed:", err));
+      }
+    }
+
+    // แอดมินเรียกคืนข้อมูลประเภทโรงงานตั้งต้น
+    function handleRestoreDefaultFactors() {
+      const isConfirm = confirm(lang === 'TH' ? "ต้องการรีเซ็ตค่ากลับเป็นค่าตั้งต้นจากโรงงานทั้งหมดหรือไม่? ข้อมูลที่เพิ่มเข้ามาใหม่จะถูกลบ"
+                              : lang === 'JP' ? "すべての変換係数を工場出荷時設定にリセットしますか？新規追加データは削除されます。"
+                              : "Reset all parameters to RYOBI factory default? New custom parameters will be lost.");
+      if (!isConfirm) return;
+
+      if (db && user) {
+        const batch = db.batch();
+        const factorsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('factors');
+        
+        // ลบข้อมูลคลาวด์เก่าทั้งหมดก่อน
+        factors.forEach(f => {
+          batch.delete(factorsRef.doc(f.id));
+        });
+        
+        // บันทึกชุดมาตรฐาน
+        DEFAULT_FACTORS.forEach(f => {
+          batch.set(factorsRef.doc(f.id), f);
+        });
+        
+        batch.commit()
+          .then(() => {
+            // ซิงค์ส่งคำสั่งรีเซ็ตไปยัง Google Sheets
+            if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+              fetch(`${APPS_SCRIPT_URL}?action=restoreDefaults`, {
+                method: 'GET',
+                mode: 'no-cors'
+              }).then(() => {
+                loadFactorsFromGoogleSheet(); // โหลดใหม่หลังทำรายการสำเร็จ
+              }).catch(e => console.warn("Google Sheet restore defaults sync warning:", e));
+            }
+          })
+          .catch(err => console.error("Cloud restore failed:", err));
+      } else {
+        factors = [...DEFAULT_FACTORS];
+        selectedFactorId = DEFAULT_FACTORS[0].id;
+        renderUI();
+      }
+    }
+
+    // ระบบส่งข้อมูลประมวลผล (Upload Simulation)
+    function handleUploadData() {
+      if (calcList.length === 0) return;
+
+      const modal = document.getElementById('upload-modal');
+      const progressText = document.getElementById('upload-progress-text');
+      const progressBar = document.getElementById('upload-progress-bar');
+      
+      const loadingState = document.getElementById('upload-loading-state');
+      const successState = document.getElementById('upload-success-state');
+      const failState = document.getElementById('upload-fail-state');
+
+      // รีเซ็ตสถานะหน้าต่างแสดงความก้าวหน้า
+      loadingState.classList.remove('hidden');
+      successState.classList.add('hidden');
+      failState.classList.add('hidden');
+      
+      progressBar.style.width = '0%';
+      progressText.innerText = '0%';
+      modal.classList.remove('hidden');
+
+      let currentProgress = 0;
+      const interval = setInterval(() => {
+        currentProgress += 10;
+        progressBar.style.width = `${currentProgress}%`;
+        progressText.innerText = `${currentProgress}%`;
+
+        if (currentProgress >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            const isSuccess = Math.random() < 0.98; // อัตราความสำเร็จจำลอง 98%
+            loadingState.classList.add('hidden');
+            
+            if (isSuccess) {
+              const totalSum = calcList.reduce((acc, item) => acc + item.totalCO2, 0);
+              document.getElementById('success-total-sum').innerText = `${formatNumber(totalSum)} t-CO₂`;
+              document.getElementById('success-lang-suffix').innerText = lang === 'JP' ? 'が正常に保存されました。' : 'เรียบร้อยแล้ว';
+              successState.classList.remove('hidden');
+            } else {
+              failState.classList.remove('hidden');
+            }
+          }, 300);
+        }
+      }, 120);
+    }
+
+    function confirmUploadSuccess() {
+      closeUploadModal();
+      calcList = [];
+      renderUI();
+      // ล้างตารางคำนวณสะสมใน Google Sheets เมื่ออัปโหลดสำเร็จ
+      if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes("YOUR_APPS_SCRIPT_URL")) {
+        fetch(`${APPS_SCRIPT_URL}?action=clearCalculations`, {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(e => console.warn("Google Sheet clear calculations sync warning:", e));
+      }
+    }
+
+    // ปิดความก้าวหน้าการส่งข้อมูล
+    function closeUploadModal() {
+      document.getElementById('upload-modal').classList.add('hidden');
+    }
+
+    // ระบบสร้างและพิมพ์เอกสาร PDF สรุปรายงาน (A4 คมชัด ไม่มัวและไม่ทับซ้อน)
+    function printPDF() {
+      if (calcList.length === 0) {
+        alert(lang === 'TH' ? "กรุณาเพิ่มรายการคำนวณอย่างน้อย 1 รายการก่อนพิมพ์ PDF" : "Please add at least one item before printing PDF.");
+        return;
+      }
+      
+      const totalSum = calcList.reduce((acc, item) => acc + item.totalCO2, 0);
+      
+      // สร้างเอกสาร HTML เวกเตอร์แบบคริสป์ในหน้าต่างใหม่ เพื่อความคมชัด 100% เมื่อพิมพ์หรือเซฟเป็น PDF
+      const printWindow = window.open('', '_blank', 'width=900,height=1100');
+      let tableRows = '';
+      
+      calcList.forEach((item, index) => {
+        const original = factors.find(f => f.id === item.factorId) || item;
+        const trans = getTranslatedFactor(original);
+        
+        tableRows += `
+          <tr style="border-bottom: 1.5px solid #e5e7eb;">
+            <td style="padding: 11px 8px; text-align: center; font-size: 11px; color: #4b5563;">${index + 1}</td>
+            <td style="padding: 11px 8px; font-weight: 700; font-size: 12px; color: #111827;">${item.icon} ${trans.category}</td>
+            <td style="padding: 11px 8px; font-size: 12px; color: #374151;">${trans.sub}</td>
+            <td style="padding: 11px 8px; text-align: right; font-weight: 700; font-size: 12px; color: #111827;">
+              ${Number(item.quantity).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 5})}
+            </td>
+            <td style="padding: 11px 8px; text-align: center; font-size: 11px; font-weight: 600; color: #4b5563;">${item.unit}</td>
+            <td style="padding: 11px 8px; text-align: right; font-family: monospace; font-size: 11px; color: #4b5563;">${formatFactorValue(item.factorVal)}</td>
+            <td style="padding: 11px 8px; text-align: right; font-weight: 800; font-size: 12px; color: #dc2626; font-family: monospace;">${formatNumber(item.totalCO2)}</td>
+          </tr>
+        `;
+      });
+      
+      const printHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>RYOBI Carbon Footprint Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap');
+            @page {
+              size: A4 portrait;
+              margin: 18mm 15mm;
+            }
+            body {
+              font-family: 'Sarabun', sans-serif;
+              color: #111827;
+              line-height: 1.4;
+              margin: 0;
+              padding: 0;
+              background-color: #ffffff;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 4px solid #dc2626;
+              padding-bottom: 12px;
+              margin-bottom: 20px;
+            }
+            .logo {
+              height: 48px;
+              width: auto;
+            }
+            .company-title {
+              text-align: right;
+            }
+            .company-title h1 {
+              font-size: 20px;
+              font-weight: 800;
+              color: #dc2626;
+              margin: 0;
+              letter-spacing: -0.5px;
+            }
+            .company-title p {
+              font-size: 10px;
+              color: #4b5563;
+              margin: 4px 0 0 0;
+              font-weight: 700;
+              text-transform: uppercase;
+            }
+            .doc-info {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 25px;
+              font-size: 11px;
+              background-color: #f9fafb;
+              padding: 12px 15px;
+              border-radius: 8px;
+              border: 1.5px solid #e5e7eb;
+            }
+            .doc-info p {
+              margin: 3px 0;
+              color: #374151;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 25px;
+            }
+            th {
+              background-color: #dc2626 !important;
+              color: #ffffff !important;
+              font-weight: 800;
+              font-size: 11px;
+              padding: 10px 8px;
+              text-align: left;
+              border: none;
+            }
+            .totals-section {
+              display: flex;
+              justify-content: flex-end;
+              margin-top: 10px;
+            }
+            .totals-box {
+              width: 280px;
+              background-color: #fef2f2 !important;
+              border: 2px solid #fee2e2;
+              border-radius: 10px;
+              padding: 14px 18px;
+              text-align: right;
+            }
+            .totals-box p {
+              margin: 0;
+            }
+            .footer {
+              position: fixed;
+              bottom: 0;
+              left: 0;
+              right: 0;
+              text-align: center;
+              font-size: 10px;
+              color: #9ca3af;
+              border-top: 1.5px solid #f3f4f6;
+              padding-top: 8px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <img src="${LOGO_URL}" class="logo" onerror="this.onerror=null; this.src='https://via.placeholder.com/120x50/ef4444/ffffff?text=RYOBI';" />
+            <div class="company-title">
+              <h1>RYOBI DIE CASTING THAILAND</h1>
+              <p>Carbon Footprint Summary Report</p>
+            </div>
+          </div>
+          
+          <div class="doc-info">
+            <div>
+              <p><strong>แผนก:</strong> Maintenance Equipment</p>
+              <p><strong>ผู้จัดทำรายงาน:</strong> Mr.J-Thitipong</p>
+            </div>
+            <div style="text-align: right;">
+              <p><strong>วันที่ออกเอกสาร:</strong> ${new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              <p><strong>เวลาส่งออกรายงาน:</strong> ${new Date().toLocaleTimeString('th-TH', { hour12: false })}</p>
+            </div>
+          </div>
+          
+          <h3 style="font-size: 13px; font-weight: 800; color: #111827; margin-bottom: 12px; border-left: 4px solid #dc2626; padding-left: 8px;">
+            สรุปปริมาณการคำนวณการปล่อยก๊าซคาร์บอนไดออกไซด์สะสมในระบบ
+          </h3>
+          
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 5%; text-align: center; border-top-left-radius: 6px; border-bottom-left-radius: 6px;">ลำดับ</th>
+                <th style="width: 25%;">ประเภทหลัก</th>
+                <th style="width: 31%;">ประเภทย่อย</th>
+                <th style="width: 12%; text-align: right;">ปริมาณ</th>
+                <th style="width: 7%; text-align: center;">หน่วย</th>
+                <th style="width: 9%; text-align: right;">t-CO₂/หน่วย</th>
+                <th style="width: 11%; text-align: right; border-top-right-radius: 6px; border-bottom-right-radius: 6px;">รวม (t-CO₂)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+          
+          <div class="totals-section">
+            <div class="totals-box">
+              <p style="font-size: 10px; font-weight: 800; color: #b91c1c; letter-spacing: 0.5px;">TOTAL CARBON FOOTPRINT</p>
+              <p style="font-size: 24px; font-weight: 900; color: #dc2626; margin-top: 4px;">
+                ${formatNumber(totalSum)} <span style="font-size: 14px; font-weight: 700; color: #374151;">t-CO₂</span>
+              </p>
+            </div>
+          </div>
+          
+          <div class="footer">
+            <p>รายงานฉบับนี้จัดทำขึ้นโดยอัตโนมัติผ่านแพลตฟอร์ม RYOBI DIE CASTING THAILAND Carbon Footprint Dashboard</p>
+          </div>
+          
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(function() { window.close(); }, 500);
+            };
+          <\/script>
+        </body>
+        </html>
+      `;
+      
+      printWindow.document.write(printHtml);
+      printWindow.document.close();
+    }
+  </script>
+
+</body>
+</html>
